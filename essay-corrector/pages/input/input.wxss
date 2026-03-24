@@ -1,0 +1,98 @@
+/* 输入页样式 */
+.type-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.type-item {
+  padding: 16rpx 32rpx;
+  border: 2rpx solid var(--border-color);
+  border-radius: 40rpx;
+  font-size: 28rpx;
+  color: var(--text-secondary);
+  margin-right: 20rpx;
+  margin-bottom: 16rpx;
+  transition: all 0.3s;
+}
+
+.type-item.active {
+  background: var(--primary-color);
+  color: #ffffff;
+  border-color: var(--primary-color);
+}
+
+.title-input {
+  width: 100%;
+  height: 80rpx;
+  border: 2rpx solid var(--border-color);
+  border-radius: 12rpx;
+  padding: 0 24rpx;
+  font-size: 30rpx;
+  box-sizing: border-box;
+}
+
+.content-card {
+  position: relative;
+}
+
+.content-textarea {
+  width: 100%;
+  height: 500rpx;
+  border: 2rpx solid var(--border-color);
+  border-radius: 12rpx;
+  padding: 24rpx;
+  font-size: 30rpx;
+  line-height: 1.8;
+  box-sizing: border-box;
+}
+
+.word-count {
+  text-align: right;
+  font-size: 24rpx;
+  color: var(--text-light);
+  margin-top: 12rpx;
+}
+
+.picker-value {
+  height: 80rpx;
+  line-height: 80rpx;
+  border: 2rpx solid var(--border-color);
+  border-radius: 12rpx;
+  padding: 0 24rpx;
+  font-size: 30rpx;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.picker-arrow {
+  font-size: 24rpx;
+  color: var(--text-light);
+}
+
+.submit-area {
+  margin: 40rpx 0 60rpx;
+  text-align: center;
+}
+
+.submit-area .btn-primary {
+  width: 80%;
+  margin: 0 auto;
+}
+
+.submit-area .btn-primary.disabled {
+  opacity: 0.5;
+}
+
+.submit-tip {
+  font-size: 24rpx;
+  color: var(--text-light);
+  margin-top: 20rpx;
+}
+
+.loading-subtext {
+  font-size: 24rpx;
+  color: var(--text-light);
+  margin-top: 16rpx;
+}

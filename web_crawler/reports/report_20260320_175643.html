@@ -1,0 +1,3078 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>比赛通知综合抓取报告</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header-meta {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        /* 统计卡片 */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            padding: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .stat-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .stat-card.success { border-left-color: var(--success); }
+        .stat-card.warning { border-left-color: var(--warning); }
+        .stat-card.danger { border-left-color: var(--danger); }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        /* 搜索栏 */
+        .search-container {
+            padding: 0 1.5rem 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        /* 内容区域 */
+        .content {
+            padding: 0 1.5rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* 网站卡片 */
+        .site-card {
+            background: var(--card);
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .site-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .site-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        
+        .site-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+        
+        .site-url {
+            color: var(--primary);
+            font-size: 0.85rem;
+            word-break: break-all;
+            text-decoration: none;
+        }
+        
+        .site-url:hover {
+            text-decoration: underline;
+        }
+        
+        .site-status {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+        
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+        
+        .site-body {
+            padding: 1.5rem;
+        }
+        
+        /* 摘要区域 */
+        .summary {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-left: 4px solid var(--primary);
+            padding: 1rem 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+        }
+        
+        .summary-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .summary-text {
+            color: var(--text);
+            line-height: 1.8;
+        }
+        
+        /* 元数据网格 */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .meta-item {
+            background: var(--bg);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+        }
+        
+        .meta-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .meta-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        /* 内容区域 */
+        .content-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .section-content {
+            background: var(--bg);
+            padding: 1rem;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+        
+        .section-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .section-content::-webkit-scrollbar-track {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        .section-content::-webkit-scrollbar-thumb {
+            background: var(--secondary);
+            border-radius: 4px;
+        }
+        
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tag.secondary {
+            background: var(--secondary);
+        }
+        
+        /* 图片网格 */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 0.75rem;
+        }
+        
+        .image-item {
+            aspect-ratio: 16/9;
+            background: var(--bg);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-light);
+            font-size: 0.8rem;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-light);
+        }
+        
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .site-header {
+                flex-direction: column;
+            }
+            
+            .meta-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        /* 折叠/展开 */
+        .collapsible {
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .collapsible::after {
+            content: '▼';
+            margin-left: 0.5rem;
+            transition: transform 0.2s;
+        }
+        
+        .collapsible.collapsed::after {
+            transform: rotate(-90deg);
+        }
+        
+        .collapsible-content {
+            transition: max-height 0.3s ease-out;
+        }
+        
+        .collapsible-content.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+
+    <header class="header">
+        <h1>比赛通知综合抓取报告</h1>
+        <div class="header-meta">
+            生成时间: 2026年03月20日 17:56:43 | 
+            共爬取 28 个网页
+        </div>
+    </header>
+
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-value">28</div>
+            <div class="stat-label">爬取网页数</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value">28</div>
+            <div class="stat-label">成功</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value">0</div>
+            <div class="stat-label">失败</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">595</div>
+            <div class="stat-label">链接总数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">373</div>
+            <div class="stat-label">图片总数</div>
+        </div>
+    </div>
+
+
+    <div class="search-container">
+        <input type="text" class="search-box" placeholder="搜索标题、URL或内容..." id="searchInput">
+    </div>
+
+<main class="content">
+
+    <article class="site-card" data-search=""语文报杯"全国语文微课大赛 https://wkds.zhyww.cn/ "语文报杯"全国语文微课大赛
+报名参赛
+获奖查询
+往届大赛
+获奖作品
+“语文报杯”全国语文微课大赛是语文报社为深入贯彻落实习近平总书记重要讲话精神，围绕“培养什么人、怎样培养人、为谁培养人”这个根本问题，持续挖掘和开发语文微课的教育信息化功能，落实立德树人根本任务，不断完善和提炼铸魂育人的教育生态体系而倾力打造的新时代大语文教育综合赛事。
+本赛事由语文报社发起，已成功举办八届。大赛组委会定于202">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">"语文报杯"全国语文微课大赛</h2>
+                <a href="https://wkds.zhyww.cn/" target="_blank" class="site-url">wkds.zhyww.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个教育赛事平台，标题为《"语文报杯"全国语文微课大赛》。页面内容较为丰富，约 1437 字符。页面包含 7 个链接, 28 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">7</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">28</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">1437 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">语文报杯</span><span class="tag">全国语文微课</span><span class="tag">日至</span><span class="tag">格式</span><span class="tag">分钟</span><span class="tag">大赛</span><span class="tag">获奖查询</span><span class="tag">关于组织参加</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">"语文报杯"全国语文微课大赛
+报名参赛
+获奖查询
+往届大赛
+获奖作品
+“语文报杯”全国语文微课大赛是语文报社为深入贯彻落实习近平总书记重要讲话精神，围绕“培养什么人、怎样培养人、为谁培养人”这个根本问题，持续挖掘和开发语文微课的教育信息化功能，落实立德树人根本任务，不断完善和提炼铸魂育人的教育生态体系而倾力打造的新时代大语文教育综合赛事。
+本赛事由语文报社发起，已成功举办八届。大赛组委会定于2025年6月1日～2026年5月31日举办第九届“语文报杯”全国语文微课大赛。
+详细>>
+关于组织参加第九届“语文报杯”全国语文微课大赛的通知（PDF）
+关于组织参加第八届“语文报杯”全国语文微课大赛的通知（PDF）
+经过七届微课大赛的历练，新一批优秀青年教师在微课大赛中成长起来，崭露头角，他们带着自己的作品，带着对多元课堂教学的执着探索和实践，来到课堂大赛的现场，与全国各省的实力选手同台竞技。
+适应时代发展，推进信息技术，提升教学技能，奖掖教坛新秀。
+转型 发展 传承 创新
+主办单位：
+语文报社
+组织管理：
+“语文报杯”全国语文微课大赛组委会
+活动支持：
+语文网　　　　《语文教学通讯》编辑部　　...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="教育部教育技术与资源发展中心(中央电化教育馆) https://www.ncet.edu.cn/zhuzhan/sytztg/20250430/6449.html 教育部教育技术与资源发展中心(中央电化教育馆)
+首页
+中心概况
+中心简介
+中心章程
+中心领导
+内设机构
+所属企业
+联系我们
+党群工作
+党建动态
+支部建设
+青年风采
+业务工作
+数字教育
+资源开发
+项目活动
+标准建设
+检测服务
+实验教学
+图书阅读
+教师发展
+行业战线
+省市信息
+国际交流
+主办刊物
+中国电化教育
+教育与装备研究
+智慧教育
+首页
+学习专栏
+重要新闻
+通知公告
+工作动态
+首页
+>
+通知公告
+">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">教育部教育技术与资源发展中心(中央电化教育馆)</h2>
+                <a href="https://www.ncet.edu.cn/zhuzhan/sytztg/20250430/6449.html" target="_blank" class="site-url">www.ncet.edu.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个教育部官方网站，标题为《教育部教育技术与资源发展中心(中央电化教育馆)》。页面内容较为丰富，约 1710 字符。页面包含 33 个链接, 2 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">33</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">2</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">1710 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">首页</span><span class="tag">国家中小学智</span><span class="tag">教育部教育技</span><span class="tag">术与资源发展</span><span class="tag">中心</span><span class="tag">中央电化教育</span><span class="tag">通知公告</span><span class="tag">经验</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">教育部教育技术与资源发展中心(中央电化教育馆)
+首页
+中心概况
+中心简介
+中心章程
+中心领导
+内设机构
+所属企业
+联系我们
+党群工作
+党建动态
+支部建设
+青年风采
+业务工作
+数字教育
+资源开发
+项目活动
+标准建设
+检测服务
+实验教学
+图书阅读
+教师发展
+行业战线
+省市信息
+国际交流
+主办刊物
+中国电化教育
+教育与装备研究
+智慧教育
+首页
+学习专栏
+重要新闻
+通知公告
+工作动态
+首页
+>
+通知公告
+国家中小学智慧教育平台“专题教育资源”应用案例
+火热征集！
+时间：2025-04-30
+来源：资源中心
+征稿启示
+立德树人，德育为先。以德育资源为代表的专题教育资源是国家中小学智慧教育平台的重要组成部分，这些资源的广泛应用体现了国家教育数字化转型的全面性和深刻性。自4月9日发布“征稿啦!国家中小学智慧教育平台应用案例征集火热开启”文章以来，各地积极支持、纷纷投稿，目前各教育部门、学校和教师已经报送了大量丰富案例。为进一步深度挖掘平台
+德育、家庭教育、民族教育
+等专题教育资源应用的特色经验、创新做法，现特别就专题教育资源应用案例进行征集。
+被选中的优质案例，我们将择期组织专家实地指导，优先推荐到...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="企鹅教师助手 https://aiteach.qq.com/jsb?micro-app-jingshibei=%2fhome 企鹅教师助手">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">企鹅教师助手</h2>
+                <a href="https://aiteach.qq.com/jsb?micro-app-jingshibei=%2Fhome" target="_blank" class="site-url">aiteach.qq.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个腾讯教育平台，标题为《企鹅教师助手》。页面内容较少，可能是动态加载的单页应用。主要内容涉及：教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">6 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">企鹅教师助手</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="地方学习平台 https://www.xuexi.cn/local/normaltemplate.html?itemid=9877863198225686302 地方学习平台">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">地方学习平台</h2>
+                <a href="https://www.xuexi.cn/local/normalTemplate.html?itemId=9877863198225686302" target="_blank" class="site-url">www.xuexi.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《地方学习平台》。页面内容较少，可能是动态加载的单页应用。主要内容涉及：教师培训、数字化教育。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">6 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">地方学习平台</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知 https://cat.jzmu.edu.cn/info/1223/2366.htm 关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知-教学质量评估中心
+设为首页
+|
+加入收藏
+首页
+中心概况
+通知公告
+督导评价
+师资培训
+新闻动态
+督导评价
+师资培训
+规章制度
+督导评价
+师资培训
+信息公开
+督导团
+大学生评教委员会
+通知公告
+督导评价
+师资培训
+师资培训
+位置：
+首页
+>
+通知公告
+>
+师资培训
+>
+正文
+关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知</h2>
+                <a href="https://cat.jzmu.edu.cn/info/1223/2366.htm" target="_blank" class="site-url">cat.jzmu.edu.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个教育部官方网站，标题为《关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知》。页面包含 546 字符的内容。页面包含 24 个链接, 2 张图片。主要内容涉及：教育赛事、教师培训、通知公告。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">24</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">2</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">546 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">师资培训</span><span class="tag">的通知</span><span class="tag">督导评价</span><span class="tag">关于举办第七</span><span class="tag">匠心筑梦</span><span class="tag">领航未来</span><span class="tag">全国高校教师</span><span class="tag">技能创新大赛</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知-教学质量评估中心
+设为首页
+|
+加入收藏
+首页
+中心概况
+通知公告
+督导评价
+师资培训
+新闻动态
+督导评价
+师资培训
+规章制度
+督导评价
+师资培训
+信息公开
+督导团
+大学生评教委员会
+通知公告
+督导评价
+师资培训
+师资培训
+位置：
+首页
+>
+通知公告
+>
+师资培训
+>
+正文
+关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知
+作者：张鹏   时间：日期：2026-01-06 09:35:26   点击数：
+附件【
+关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知(2).pdf
+】已下载
+次
+上一条：
+关于锦州医科大学2025年“教学能手”评选结果的公示
+下一条：
+关于组织学习《教师生成式人工智能应用指引（第一版）》的通知
+地址:中国•锦州  凌河区松坡路三段40号 Address: No.40，Section 3,Songpo Road,Linghe District Jinzhou City, Liaoning Province,P.R.China
+邮编:121001 电话：（041...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="全国教育创新科研成果大赛官网 http://chengguodasai.com/ 全国教育创新科研成果大赛官网
+首页
+大赛简介
+参赛事宜
+活动通知
+证书查询
+通知公告
+关于举办全国教育创新科研成果大赛的通知
+关于举办2026年全国教育创新科研成果大赛的通知
+点击下载：关于举办全国教育创新科研成果大赛的通知
+精彩回顾：优秀参赛作品
+精彩回顾：优秀参赛作品
+精彩回顾：优秀参赛作品
+教育部修订《中小学生学籍管理办法》
+02-20
+教育部印发《关于加强新时代中小学体育
+02-20
+教育">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">全国教育创新科研成果大赛官网</h2>
+                <a href="http://chengguodasai.com/" target="_blank" class="site-url">chengguodasai.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《全国教育创新科研成果大赛官网》。页面包含 500 字符的内容。页面包含 18 个链接, 22 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">18</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">22</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">500 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">精彩回顾</span><span class="tag">优秀参赛作品</span><span class="tag">教育部修订</span><span class="tag">中小学生学籍</span><span class="tag">管理办法</span><span class="tag">大赛简介</span><span class="tag">参赛事宜</span><span class="tag">证书查询</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">全国教育创新科研成果大赛官网
+首页
+大赛简介
+参赛事宜
+活动通知
+证书查询
+通知公告
+关于举办全国教育创新科研成果大赛的通知
+关于举办2026年全国教育创新科研成果大赛的通知
+点击下载：关于举办全国教育创新科研成果大赛的通知
+精彩回顾：优秀参赛作品
+精彩回顾：优秀参赛作品
+精彩回顾：优秀参赛作品
+教育部修订《中小学生学籍管理办法》
+02-20
+教育部印发《关于加强新时代中小学体育
+02-20
+教育部印发《关于加强新时代中小学体育
+02-20
+教育部、国家语委、中央广播电视总台创
+02-20
+2025年全国教育工作会议召开
+02-20
+教育部修订《中小学生学籍管理办法》
+02-20
+2025年全国教育工作会议召开
+教育部修订《中小学生学籍管理办法》
+为了全面贯彻党的教育方针，科教兴国，落实立德树人的根本任务，提升教师的专业化成长发展和教育教学成果水平，促进学科课程教育教学和课题研究能力，推进跨学科融合学习、教育数字化和教育现代化，我院决定组织开展全国教育创新科研成果大赛，征集和评选全国2025年教育教学优秀论文、教学设计、优质课、微课.......
+大赛简介
+参赛事宜
+参赛活动
+证书查询</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="教育部教育技术与资源发展中心(中央电化教育馆) https://www.ncet.edu.cn/zhuzhan/ywgzxmhd/20251022/6646.html 教育部教育技术与资源发展中心(中央电化教育馆)
+首页
+中心概况
+中心简介
+中心章程
+中心领导
+内设机构
+所属企业
+联系我们
+党群工作
+党建动态
+支部建设
+青年风采
+业务工作
+数字教育
+资源开发
+项目活动
+标准建设
+检测服务
+实验教学
+图书阅读
+教师发展
+行业战线
+省市信息
+国际交流
+主办刊物
+中国电化教育
+教育与装备研究
+业务工作
+数字教育
+资源开发
+项目活动
+标准建设
+检测服务
+实验教学
+图书阅">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">教育部教育技术与资源发展中心(中央电化教育馆)</h2>
+                <a href="https://www.ncet.edu.cn/zhuzhan/ywgzxmhd/20251022/6646.html" target="_blank" class="site-url">www.ncet.edu.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个教育部官方网站，标题为《教育部教育技术与资源发展中心(中央电化教育馆)》。页面包含 440 字符的内容。页面包含 33 个链接, 3 张图片。主要内容涉及：教师培训、通知公告。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">33</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">3</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">440 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">教育部教育技</span><span class="tag">术与资源发展</span><span class="tag">中心</span><span class="tag">中央电化教育</span><span class="tag">业务工作</span><span class="tag">项目活动</span><span class="tag">数字教育</span><span class="tag">资源开发</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">教育部教育技术与资源发展中心(中央电化教育馆)
+首页
+中心概况
+中心简介
+中心章程
+中心领导
+内设机构
+所属企业
+联系我们
+党群工作
+党建动态
+支部建设
+青年风采
+业务工作
+数字教育
+资源开发
+项目活动
+标准建设
+检测服务
+实验教学
+图书阅读
+教师发展
+行业战线
+省市信息
+国际交流
+主办刊物
+中国电化教育
+教育与装备研究
+业务工作
+数字教育
+资源开发
+项目活动
+标准建设
+检测服务
+实验教学
+图书阅读
+教师发展
+业务工作
+>
+项目活动
+教育部教育技术与资源发展中心（中央电化教育馆）
+关于举办2026年全国师生数字素养提升实践活动
+（第二十七届学生活动）的通知
+时间：2025-10-22
+来源：资源中心
+下载附件
+教育部教育技术与资源发展中心（中央电化教育馆）
+保留所有权利，未经允许不得复制、镜像站长统计
+地址：北京市复兴门内大街160号
+邮编：100031
+联系电话：010-66419043
+京ICP备09059518号-10
+京公网安备 11010202009831号</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="中国好创意大赛官网 https://www.cdec.org.cn/articledetail/2109 白名单赛项丨第9届全国数字创意教学技能大赛简章
+时间：2025-07-14
+阅读量：37773
+大赛背景
+为深入贯彻落实党的二十大关于教育、科技、人才“三位一体”统筹推进的战略部署，主动对接教育数字化转型国家战略，本届大赛在总结前八届赛事经验基础上，聚焦教育数字化改革核心命题，推动艺术教育与智能技术深度融合，构建高等教育创新发展新范式。紧扣“双一流”建设2.0战略，打造特色专业集群。重点支持ai赋">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">中国好创意大赛官网</h2>
+                <a href="https://www.cdec.org.cn/articleDetail/2109" target="_blank" class="site-url">www.cdec.org.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《中国好创意大赛官网》。页面内容较为丰富，约 3000 字符。页面包含 33 个链接, 4 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">33</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">4</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">3000 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">届全国数字创</span><span class="tag">意教学技能大</span><span class="tag">全国数字创意</span><span class="tag">教学技能大赛</span><span class="tag">教育</span><span class="tag">科技</span><span class="tag">全国高等院校</span><span class="tag">计算机基础教</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">白名单赛项丨第9届全国数字创意教学技能大赛简章
+时间：2025-07-14
+阅读量：37773
+大赛背景
+为深入贯彻落实党的二十大关于教育、科技、人才“三位一体”统筹推进的战略部署，主动对接教育数字化转型国家战略，本届大赛在总结前八届赛事经验基础上，聚焦教育数字化改革核心命题，推动艺术教育与智能技术深度融合，构建高等教育创新发展新范式。紧扣“双一流”建设2.0战略，打造特色专业集群。重点支持AI赋能的课程体系重构、跨学科知识图谱开发、虚拟仿真实验教学项目建设，推动专业建设从“数字化升级”向“数智化融通”跨越。培育教师复合型教学能力。构建“课程思政+数字素养+创新实践”三维育人体系，强化数字时代教师的价值塑造功能，现立足2025年教育高质量发展新阶段，决定启动第九届全国数字创意教学技能大赛。
+全国数字创意教学技能大赛
+（National Competition for Digital Creative Teaching Skills，缩写：NCDCTS）
+已获得教育部高等教育学会关注，成为高教学会发布的全国普通高校教师教学竞赛榜单赛事。大赛纳入教育部中国高等教育学会《全国普通高校教师教学...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="当代学前教育网 http://www.ddxqjy.com/maindetail?menuid=1&id=8671&pid=8670 当代学前教育网">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">当代学前教育网</h2>
+                <a href="http://www.ddxqjy.com/mainDetail?menuId=1&id=8671&pid=8670" target="_blank" class="site-url">www.ddxqjy.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《当代学前教育网》。页面内容较少，可能是动态加载的单页应用。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">7 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">当代学前教育网</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="中国儿童中心 通知公告 第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知 https://www.ccc.org.cn/art/2025/12/11/art_9_230927.html 中国儿童中心 通知公告 第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知
+中国儿童中心
+业务动态
+通知公告
+视频点播
+更多>>
+当前位置：
+首页
+>
+通知公告
+第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知
+发布日期：2025-12-11
+浏览次数：
+字体：[
+大
+中
+小
+]
+为贯彻落实党的二十大和二十届历次全会精神，全面贯彻习近平总书记致中国儿童中心成立">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">中国儿童中心 通知公告 第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知</h2>
+                <a href="https://www.ccc.org.cn/art/2025/12/11/art_9_230927.html" target="_blank" class="site-url">www.ccc.org.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《中国儿童中心 通知公告 第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知》。页面内容较为丰富，约 2622 字符。页面包含 13 个链接, 5 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">13</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">5</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">2622 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">双新会</span><span class="tag">宋体小四号</span><span class="tag">第九届</span><span class="tag">附件</span><span class="tag">本标题所涵盖</span><span class="tag">的正文另起一</span><span class="tag">行空两格起段</span><span class="tag">新理念</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">中国儿童中心 通知公告 第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知
+中国儿童中心
+业务动态
+通知公告
+视频点播
+更多>>
+当前位置：
+首页
+>
+通知公告
+第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知
+发布日期：2025-12-11
+浏览次数：
+字体：[
+大
+中
+小
+]
+为贯彻落实党的二十大和二十届历次全会精神，全面贯彻习近平总书记致中国儿童中心成立40周年贺信精神，助力教育强国建设，
+聚焦
+中国式教育现代化进程中校外教育的使命与价值，中
+国儿童中心拟于20
+2
+6年9月在四川省成都市召开第九届
+“新理念
+新模式”全国
+未成年人校外教育兴趣小组
+交流活动（简称“双新会”）。现将征稿有关事项通知如下：
+一、征集要求
+（一）征稿对象
+各教育研究院所、校内外教育单位、各类教育场馆等校外教育工作者。
+（二）征稿说明
+1.本次征稿活动不收取任何费用。只接受校外教育范围的内容成果，征稿可由单位统一或个人单独报送。
+2.每位作者限投一篇课程案例或一篇教育研究论文。
+已在历年“双新会”稿件征集活动中获奖的，请勿重复申报。
+3.投
+稿请填写报名表（附件1）...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/d3vl5mmlj7qjkg5pw9_v3a 关于举办中小学语文教师“阅读启迪心灵，写作赋能成长”主题征文活动的通知
+组委会
+组委会
+语文教育研究
+在小说阅读器中沉浸阅读
+为深入学习贯彻《全民阅读促进条例》精神
+李强签署国务院令 |《全民阅读促进条例》2026年2月1日起施行
+，
+落实立德树人根本任
+务，探
+索语文教育在新时代的创新发
+展
+路径，助
+力中小学语文教师专业素养与教学研究能力的提
+升，
+《语文教育研究》编辑部
+联合华中师范大学出版">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/D3vl5mMlj7Qjkg5PW9_v3A" target="_blank" class="site-url">mp.weixin.qq.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个腾讯教育平台，标题为《Unknown》。页面内容较为丰富，约 1970 字符。页面包含 19 个链接, 15 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">19</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">15</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">1970 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">语文教育研究</span><span class="tag">取消</span><span class="tag">允许</span><span class="tag">写作赋能成长</span><span class="tag">主题征文活动</span><span class="tag">组委会</span><span class="tag">全民阅读促进</span><span class="tag">条例</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">关于举办中小学语文教师“阅读启迪心灵，写作赋能成长”主题征文活动的通知
+组委会
+组委会
+语文教育研究
+在小说阅读器中沉浸阅读
+为深入学习贯彻《全民阅读促进条例》精神
+李强签署国务院令 |《全民阅读促进条例》2026年2月1日起施行
+，
+落实立德树人根本任
+务，探
+索语文教育在新时代的创新发
+展
+路径，助
+力中小学语文教师专业素养与教学研究能力的提
+升，
+《语文教育研究》编辑部
+联合华中师范大学出版社
+决定面向全国中小学语文教师举办“阅读启迪
+心灵，写作赋能成长”
+主题征文活动。本次活动旨在搭建一个分享智慧
+、交流经验、展示成果的高质量平台，不收取任何参赛费用。
+现将有关事项通知如下：
+一、活动宗旨
+聚焦阅读与写作教学的核心环节，激发广大语文教师的教学反思、实践创新与理论研究热情，征集具有前瞻性、实践性与推广价值的优秀文章，汇聚语文教育智慧，共同探索读写育人新模式，助推基础教育高质量发展，为
+“
+深化全民阅读活动
+”
+贡献教育专业力量。
+二、
+组织单位
+指导单位：
+华中师范大学出版社
+主办单位：
+《语文教育研究》编辑部
+三、
+征文主题
+本次征文
+参考选题方向（包括但不限于）：
+“
+双减
+...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="中国教育技术协会第三届教育数字人大赛 https://digital.gkfz.net/index.html 中国教育技术协会第三届教育数字人大赛
+组织机构
+主办单位:
+中国教育技术协会
+活动设立组织委员会。组委会由主办单位、承办单位、协办单位和支持单位共同组成。
+活动设立执行委员会。执委会由各相关工作方组成。
+活动对象
+参赛对象包括参赛选手和推荐单位。
+协会会员及“人人能学”终身教育理念中有“我和数字人”故事的人、家庭（社区）与单位（院校、科研、企事业等）。“人人能学，破圈共创，一个故事，万千可能”，只">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">中国教育技术协会第三届教育数字人大赛</h2>
+                <a href="https://digital.gkfz.net/index.html" target="_blank" class="site-url">digital.gkfz.net</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《中国教育技术协会第三届教育数字人大赛》。页面内容较为丰富，约 3000 字符。页面包含 5 个链接, 15 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">5</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">15</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">3000 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">教学</span><span class="tag">中国教育技术</span><span class="tag">委员会</span><span class="tag">人人能学</span><span class="tag">科研</span><span class="tag">我和数字人的</span><span class="tag">故事</span><span class="tag">格式</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">中国教育技术协会第三届教育数字人大赛
+组织机构
+主办单位:
+中国教育技术协会
+活动设立组织委员会。组委会由主办单位、承办单位、协办单位和支持单位共同组成。
+活动设立执行委员会。执委会由各相关工作方组成。
+活动对象
+参赛对象包括参赛选手和推荐单位。
+协会会员及“人人能学”终身教育理念中有“我和数字人”故事的人、家庭（社区）与单位（院校、科研、企事业等）。“人人能学，破圈共创，一个故事，万千可能”，只要应用AI帮助我（个人、组织或家庭）改变学习、教学、工作或生活的真实故事，即可成为展演主角，并自愿以单位、家庭或个人名义报名。
+参赛报名
+参加赛事通过大赛官网报名，2026年2月6日开始接受报名。参赛不收取任何费用。
+1.报名渠道：
+统一通过中国教育技术协会“教育数字人大赛--我和数字人的故事”官方网站（www.caet.org.cn）进行在线报名和材料提交。
+参赛活动不收取任何费用。
+2.报名材料清单：
+(1)
+报名表及承诺书：报名表在线填写后生成，与“参赛单位承诺书”一并下载打印并由负责人签字/盖章后，上传PDF扫描件。
+(2) 参赛内容简介（PDF格式）：内容包括：作品名称、组别、团队信...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="网络活动 https://www.qsnedu.com/eduplatform/html/wlhd/?orgid=000044cde8dee620414ab60361c829108342&activityid=00006e85074562d245e68d3776eb6bdca46a#/home 网络活动">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">网络活动</h2>
+                <a href="https://www.qsnedu.com/eduplatform/html/wlhd/?orgId=000044cde8dee620414ab60361c829108342&activityId=00006e85074562d245e68d3776eb6bdca46a#/home" target="_blank" class="site-url">www.qsnedu.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个教育部官方网站，标题为《网络活动》。页面内容较少，可能是动态加载的单页应用。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">4 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">网络活动</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/5kict2bmx1mjohqp8kn8sq 30个获奖名额 |全国首届「华鼎杯」原创文学大赛免费征稿中！
+新歌甄选
+在小说阅读器中沉浸阅读
+预览时标签不可点
+微信扫一扫
+关注该公众号
+继续滑动看下一个
+轻触阅读原文
+新歌甄选
+向上滑动看下一个
+知道了
+微信扫一扫
+使用小程序
+取消
+允许
+取消
+允许
+取消
+允许
+×
+分析
+微信扫一扫可打开此内容，
+使用完整服务
+：
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+。
+视频
+小程序
+赞
+，轻点两">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/5KIcT2BMx1MjoHQp8KN8sQ" target="_blank" class="site-url">mp.weixin.qq.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个腾讯教育平台，标题为《Unknown》。页面包含 229 字符的内容。页面包含 8 个链接, 8 张图片。主要内容涉及：教育赛事、教学资源。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">8</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">8</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">229 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">取消</span><span class="tag">允许</span><span class="tag">新歌甄选</span><span class="tag">微信扫一扫</span><span class="tag">轻点两下取消</span><span class="tag">在看</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">30个获奖名额 |全国首届「华鼎杯」原创文学大赛免费征稿中！
+新歌甄选
+在小说阅读器中沉浸阅读
+预览时标签不可点
+微信扫一扫
+关注该公众号
+继续滑动看下一个
+轻触阅读原文
+新歌甄选
+向上滑动看下一个
+知道了
+微信扫一扫
+使用小程序
+取消
+允许
+取消
+允许
+取消
+允许
+×
+分析
+微信扫一扫可打开此内容，
+使用完整服务
+：
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+。
+视频
+小程序
+赞
+，轻点两下取消赞
+在看
+，轻点两下取消在看
+分享
+留言
+收藏
+听过</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="首页 http://eochd.com/ 首页 - 中小学教师数字素养与技能提升活动（eoc）
+首页
+关于活动
++
+活动简介
+活动内容
+常见问题
+联系我们
+活动资讯
++
+活动公告
+新闻资讯
+优秀作品
+参加活动
+证书查询
+个人中心
+活动公告
+新闻资讯
+2026-03-20
+2026-03-20
+关于开展2026eoc项目能力提升专题培训（三期）的通知
+2026-01-27
+2026-01-27
+关于开展2026中小学教师数字素养与技能提升活">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">首页</h2>
+                <a href="http://eochd.com/" target="_blank" class="site-url">eochd.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《首页》。页面内容较为丰富，约 1237 字符。页面包含 39 个链接, 21 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">39</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">21</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">1237 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">查看</span><span class="tag">报名</span><span class="tag">中小学教师数</span><span class="tag">字素养与技能</span><span class="tag">提升活动</span><span class="tag">活动详情</span><span class="tag">教师姓名</span><span class="tag">首页</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">首页 - 中小学教师数字素养与技能提升活动（EOC）
+首页
+关于活动
++
+活动简介
+活动内容
+常见问题
+联系我们
+活动资讯
++
+活动公告
+新闻资讯
+优秀作品
+参加活动
+证书查询
+个人中心
+活动公告
+新闻资讯
+2026-03-20
+2026-03-20
+关于开展2026EOC项目能力提升专题培训（三期）的通知
+2026-01-27
+2026-01-27
+关于开展2026中小学教师数字素养与技能提升活动（EOC）作品征集的通知
+2026-01-27
+2026-01-27
+2026中小学教师数字素养与技能提升活动（EOC）项目规则
+2025-12-09
+2025-12-09
+关于公布2025EOC校级组织工作荣誉名单
+更多>>
+2025-03-27
+2025-03-27
+“人工智能赋能教育教学变革”研讨会暨数字教育资源专委会换届会在南昌大学举行
+2023-11-14
+2023-11-14
+刘雍潜 | EOC：助力推进教育数字化转型，建设数字中国
+2023-11-10
+2023-11-10
+2023年中小学教师信息技术创新与实践活动（EOC）圆满落幕
+2023-11-01
+2023-11-01...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="中小学班主任【官方】 https://www.zxxbzr.cn/ 中小学班主任【官方】
+请登录
+注册
+微信登录
+收藏本站
+我的资料
+首页
+home
+共同体建设
+nav
+教师培训
+nav
+活动专区
+nav
+线上投稿
+nav
+精彩集萃
+nav
+关于杂志
+nav
+个人中心
+nav
+名班主任工作室
+名师工作室
+地方特色教育
+《中小学班主任》读写交流群
+【名师点拨杯·2023】少年作家特攻营征选大会（第三季）
+《中小学班主任》班级育人投稿申请表
+《中小学班主任》课程育人投">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">中小学班主任【官方】</h2>
+                <a href="https://www.zxxbzr.cn/" target="_blank" class="site-url">www.zxxbzr.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《中小学班主任【官方】》。页面内容较为丰富，约 3000 字符。页面包含 168 个链接, 88 张图片。主要内容涉及：教学资源、教师培训、通知公告。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">168</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">88</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">3000 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">中小学班主任</span><span class="tag">开心卷</span><span class="tag">来源</span><span class="tag">中国教师报作</span><span class="tag">些什么呢</span><span class="tag">健康第一</span><span class="tag">不仅是一个伪</span><span class="tag">命题</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">中小学班主任【官方】
+请登录
+注册
+微信登录
+收藏本站
+我的资料
+首页
+Home
+共同体建设
+Nav
+教师培训
+Nav
+活动专区
+Nav
+线上投稿
+Nav
+精彩集萃
+Nav
+关于杂志
+Nav
+个人中心
+Nav
+名班主任工作室
+名师工作室
+地方特色教育
+《中小学班主任》读写交流群
+【名师点拨杯·2023】少年作家特攻营征选大会（第三季）
+《中小学班主任》班级育人投稿申请表
+《中小学班主任》课程育人投稿申请表
+投稿通道
+投稿进度
+协议通道
+名师风范
+名校展示
+班会设计
+作者风采
+讲你的班主任故事
+班级管理小妙招
+栏目介绍
+投稿须知
+目录
+班级育人
+栏目介绍
+投稿须知
+目录
+课程育人
+理事单位
+杂志订阅
+往期杂志
+优质稿源基地
+我要投稿
+热门搜索：名班主任工作室、近期活动、杂志投稿、杂志订阅
+投稿
+订阅
+教师培训
+杂志信息
+主管单位
+上海世纪出版（集团）有限公司
+主办单位
+上海科技教育出版社有限公司
+编辑出版
+《中小学班主任》编辑部
+新媒体支持
+江苏华漫信息科技有限公司
+圈外
+®
+教育
+顾       问
+杨念鲁  刘堂江  杨九俊  吴康宁
+孙云晓
+周长春
+魏书生
+李镇西
+编委会委员
+（以...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="学习强国 https://www.xuexi.cn/lgpage/detail/index.html?id=10174814188860453168&amp;item_id=10174814188860453168 学习强国">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">学习强国</h2>
+                <a href="https://www.xuexi.cn/lgpage/detail/index.html?id=10174814188860453168&amp;item_id=10174814188860453168" target="_blank" class="site-url">www.xuexi.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《学习强国》。页面内容较少，可能是动态加载的单页应用。主要内容涉及：教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">4 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">学习强国</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search=""学科网杯"全国中小学优秀教学课例大赛报名官网 https://yx.xkw.com/hd/2026jxklds/ 您的每一节好课，都意义非凡
+参赛必读
+参赛对象
+参赛项目
+符合
+新教材、新课标
+的优质课堂实录，包含学段及学科如下：
+学段
+学科
+小学
+语文、数学、英语、道德与法治、科学、音乐、体育与健康、美术、信息科技
+初中
+语文、数学、英语、物理、化学、生物学、道德与法治、历史、地理、音乐、体育与健康、美术、信息科技
+高中
+语文、数学、英语、物理、化学、生物学、思想政治、历史、地理、音乐、体育与健康、美术、信">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">"学科网杯"全国中小学优秀教学课例大赛报名官网</h2>
+                <a href="https://yx.xkw.com/hd/2026jxklds/" target="_blank" class="site-url">yx.xkw.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《"学科网杯"全国中小学优秀教学课例大赛报名官网》。页面包含 680 字符的内容。页面包含 2 个链接, 49 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">2</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">49</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">680 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">奖品总价</span><span class="tag">万元</span><span class="tag">语文</span><span class="tag">数学</span><span class="tag">英语</span><span class="tag">音乐</span><span class="tag">体育与健康</span><span class="tag">美术</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">您的每一节好课，都意义非凡
+参赛必读
+参赛对象
+参赛项目
+符合
+新教材、新课标
+的优质课堂实录，包含学段及学科如下：
+学段
+学科
+小学
+语文、数学、英语、道德与法治、科学、音乐、体育与健康、美术、信息科技
+初中
+语文、数学、英语、物理、化学、生物学、道德与法治、历史、地理、音乐、体育与健康、美术、信息科技
+高中
+语文、数学、英语、物理、化学、生物学、思想政治、历史、地理、音乐、体育与健康、美术、信息技术、通用技术
+赛程说明
+参赛方式
+所有参赛者均通过大赛官方
+统一投稿
+入口提交，最终获奖名单将于大赛官网
+统一公示
+奖项设置
+个人作品奖
+优秀组织奖
+特等奖(9名)
+奖品总价4万元
+以下价值
+3000元
+实物奖品三选一
+(奖品图示仅供参考，具体以实际发放物品为准)
+一等奖（20名）
+奖品总价4万元
+以下价值
+1500元
+实物奖品三选一
+(奖品图示仅供参考，具体以实际发放物品为准)
+二等奖（50名）
+奖品总价2万元
+三等奖（100名）
+奖品总价1万元
+优秀组织单位奖
+根据投稿的数量与质量，我们为各级单位和组织颁发优秀组织奖，以表彰优秀杰出的组织工作
+点击此处，立即申报成为大赛"协办单位"，即...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/2it_mg3uwzqjxdugbpuo6q 欢迎参加2026年中小学教师教育教学优秀论文征集评选活动！
+组委会
+组委会
+语文教育研究
+在小说阅读器中沉浸阅读
+为全面贯彻党的二十大精神，落实《中国教育现代化2035》《教育部关于加强新时代教育科学研究工作的意见》《基础教育课程教学改革深化行动方案》等纲领性文件要求，深化教育教学改革，推动基础教育高质量发展，系统总结、广泛传播一线教育工作者的实践智慧与创新成果，
+《今日教育》杂志社（国内统一刊号">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/2iT_Mg3UWZQJXDUgbPUO6Q" target="_blank" class="site-url">mp.weixin.qq.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个腾讯教育平台，标题为《Unknown》。页面内容较为丰富，约 3000 字符。页面包含 18 个链接, 14 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">18</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">14</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">3000 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">今日教育</span><span class="tag">基础教育导刊</span><span class="tag">件作品</span><span class="tag">报名表</span><span class="tag">组委会</span><span class="tag">要求</span><span class="tag">杂志社</span><span class="tag">编辑部</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">欢迎参加2026年中小学教师教育教学优秀论文征集评选活动！
+组委会
+组委会
+语文教育研究
+在小说阅读器中沉浸阅读
+为全面贯彻党的二十大精神，落实《中国教育现代化2035》《教育部关于加强新时代教育科学研究工作的意见》《基础教育课程教学改革深化行动方案》等纲领性文件要求，深化教育教学改革，推动基础教育高质量发展，系统总结、广泛传播一线教育工作者的实践智慧与创新成果，
+《今日教育》杂志社（国内统一刊号CN：50-1131/G4）与《基础教育导刊》编辑部（华中师范大学出版社出版）
+经研究，决定联合举办
+2026年度中小学教师教育教学优秀论文征集评选活动
+。
+现将活动具体事宜公告如下：
+01
+组织机构
+主办单位：
+《今日教育》杂志社
+《基础教育导刊》编辑部
+承办单位：
+广东省智慧教育研究院
+02
+活动主旨
+本次活动旨在搭建一个高水准、专业化的学术交流与实践展示平台，引导中小学教师及教育研究者，紧密围绕当前国家基础教育改革的战略部署与核心任务，聚焦育人方式变革中的真实问题，开展深入反思、实践探索与理论提炼。通过征集评选优秀研究成果，激发广大教师的教育科研热情，促进教师专业素养的持续提升，为基础教...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="2026第四届东方创意之星教师教学创新大赛丨教师赛 https://www.shejijingsai.com/2026/01/1477941.html 2026第四届东方创意之星教师教学创新大赛丨教师赛
+发布时间：2026年1月4日
+分类：
+9月截稿
+、
+工业产品大赛
+、
+建筑环境大赛
+、
+影像艺术大赛
+、
+服装服饰大赛
+、
+绘画插画大赛
+、
+视觉传达大赛
+浏览量：3841
+一、大赛简介
+东方创意之星教师教学创新大赛（简称:东创教师赛）深入贯彻《国务院办公厅关于深化产教融合的若干意见》《中共中央 国务院关于弘扬教育家精神 加强新时代高素质专业化教">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">2026第四届东方创意之星教师教学创新大赛丨教师赛</h2>
+                <a href="https://www.shejijingsai.com/2026/01/1477941.html" target="_blank" class="site-url">www.shejijingsai.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《2026第四届东方创意之星教师教学创新大赛丨教师赛》。页面内容较为丰富，约 3000 字符。页面包含 57 个链接, 10 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">57</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">3000 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">提交要求</span><span class="tag">课题</span><span class="tag">要求</span><span class="tag">艺术与设计作</span><span class="tag">参赛类别</span><span class="tag">参赛内容</span><span class="tag">项目成果</span><span class="tag">不超过</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">2026第四届东方创意之星教师教学创新大赛丨教师赛
+发布时间：2026年1月4日
+分类：
+9月截稿
+、
+工业产品大赛
+、
+建筑环境大赛
+、
+影像艺术大赛
+、
+服装服饰大赛
+、
+绘画插画大赛
+、
+视觉传达大赛
+浏览量：3841
+一、大赛简介
+东方创意之星教师教学创新大赛（简称:东创教师赛）深入贯彻《国务院办公厅关于深化产教融合的若干意见》《中共中央 国务院关于弘扬教育家精神 加强新时代高素质专业化教师队伍建设的意见》等文件精神，紧扣国家产教融合及高素质教师队伍建设战略，在工业和信息化部国际经济技术合作中心支持下，连续举办的教师教学创新竞赛。旨在构建“教师为主体、学生为中心、产业为导向”的创新模式。
+东创教师赛以“以赛促教、以赛促学、以赛促研”为核心理念，通过推动教学科研与产业需求的深度对接，破解成果转化“最后一公里”难题；依托校企共建机制，引导高校教师深入产业一线、企业导师参与教学过程，形成“以成果为支撑、以竞赛为杠杆”的实践路径，探索构建“人才培养-科学研究-社会服务-文化传承-国际传播”五位一体的协同发展模式。
+东创教师赛作为连续4年入选《普通高校教师教学发展指数》（2022-202...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="当代学前教育网 http://www.ddxqjy.com/megagameindex 当代学前教育网">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">当代学前教育网</h2>
+                <a href="http://www.ddxqjy.com/megagameIndex" target="_blank" class="site-url">www.ddxqjy.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《当代学前教育网》。页面内容较少，可能是动态加载的单页应用。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">7 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">当代学前教育网</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/ivalm6_hqjf1bgf6ydgw9q 以书为光，点亮校园 | 中国教师报面向全国征集“书香校园”案例（2026年征稿）
+中国教师报
+在小说阅读器中沉浸阅读
+近日，
+“2025中国教师报十大书香校园”发布（点击下图查看）。2026，我们将继续面向全国征集
+“书香校园”案例，欢迎大家积极参与~~
+在这个知识快速迭代的时代，阅读依然是我们汲取智慧、滋养心灵的重要源泉。为了进一步推动校园阅读文化建设，现面向广大教育工作者、学校管理者以及阅读推">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/IvalM6_hqjF1Bgf6ydGW9Q" target="_blank" class="site-url">mp.weixin.qq.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个腾讯教育平台，标题为《Unknown》。页面内容较为丰富，约 1058 字符。页面包含 12 个链接, 10 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">12</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">1058 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">中国教师报</span><span class="tag">取消</span><span class="tag">允许</span><span class="tag">向全国征集</span><span class="tag">书香校园</span><span class="tag">案例</span><span class="tag">微信扫一扫</span><span class="tag">轻点两下取消</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">以书为光，点亮校园 | 中国教师报面向全国征集“书香校园”案例（2026年征稿）
+中国教师报
+在小说阅读器中沉浸阅读
+近日，
+“2025中国教师报十大书香校园”发布（点击下图查看）。2026，我们将继续面向全国征集
+“书香校园”案例，欢迎大家积极参与~~
+在这个知识快速迭代的时代，阅读依然是我们汲取智慧、滋养心灵的重要源泉。为了进一步推动校园阅读文化建设，现面向广大教育工作者、学校管理者以及阅读推广人
+征集优秀书香校园案例
+，一起探索校园阅读推广的无限可能。
+2026
+案例征集
+• 征集对象：
+全国各大中小学、幼儿园、职业院
+校。
+• 案例要求：
+• 真实性：
+案例应基于学校的真实实践，具有实际操作经验和成果支撑，严禁虚构和抄袭。
+• 创新性：
+在阅读环境营造、阅读活动策划、阅读课程设置、阅读评价机制等方面有独特的创新举措和亮点。
+• 有效性：
+能够体现阅读推广对学生阅读兴趣提升、阅读习惯养成、综合素质发展等方面的积极影响，有具体的数据或事例加以佐证。
+• 完整性：
+案例应包括学校基本信息、阅读推广背景、目标、具体实施过程、成效与反思等内容，结构清晰，逻辑严谨，语言通顺，字数在3000...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/astgwd_ye5vq8ianj5mc9w 【文学大赛】第四届“文采杯” 全国原创文学公开大赛全国征稿，免费报名！
+新歌甄选
+在小说阅读器中沉浸阅读
+预览时标签不可点
+微信扫一扫
+关注该公众号
+继续滑动看下一个
+轻触阅读原文
+新歌甄选
+向上滑动看下一个
+知道了
+微信扫一扫
+使用小程序
+取消
+允许
+取消
+允许
+取消
+允许
+×
+分析
+微信扫一扫可打开此内容，
+使用完整服务
+：
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+。
+视频
+小程序
+赞">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/aStGwd_ye5vq8IANj5mC9w" target="_blank" class="site-url">mp.weixin.qq.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个腾讯教育平台，标题为《Unknown》。页面包含 234 字符的内容。页面包含 8 个链接, 9 张图片。主要内容涉及：教育赛事、教学资源。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">8</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">9</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">234 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">取消</span><span class="tag">允许</span><span class="tag">新歌甄选</span><span class="tag">微信扫一扫</span><span class="tag">轻点两下取消</span><span class="tag">在看</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">【文学大赛】第四届“文采杯” 全国原创文学公开大赛全国征稿，免费报名！
+新歌甄选
+在小说阅读器中沉浸阅读
+预览时标签不可点
+微信扫一扫
+关注该公众号
+继续滑动看下一个
+轻触阅读原文
+新歌甄选
+向上滑动看下一个
+知道了
+微信扫一扫
+使用小程序
+取消
+允许
+取消
+允许
+取消
+允许
+×
+分析
+微信扫一扫可打开此内容，
+使用完整服务
+：
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+，
+。
+视频
+小程序
+赞
+，轻点两下取消赞
+在看
+，轻点两下取消在看
+分享
+留言
+收藏
+听过</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="云轩杯大赛官网 https://yxjyzx.com/ 云轩杯大赛官网
+首页
+大赛简介
+参赛事宜
+奖项设置
+活动通知
+报名参赛
+끠
+证书查询
+넳
+넲
+关于举办第三届“云轩杯”全国中小学、幼儿园教师信息化教学创新大赛的通知
+넶
+222
+2025-12-30
+教育资讯
+2023-12-20
+넖
+关于组织推荐2023部级特教精品课评审专家的通知
+2023-11-14
+넖
+重磅!国家智慧教育公共服务平台新版上线! “智慧教育”app发布!
+2023-11-14">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">云轩杯大赛官网</h2>
+                <a href="https://yxjyzx.com/" target="_blank" class="site-url">yxjyzx.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《云轩杯大赛官网》。页面包含 687 字符的内容。页面包含 16 个链接, 27 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">16</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">27</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">687 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">本网站由阿里</span><span class="tag">云提供云计算</span><span class="tag">及安全服务</span><span class="tag">本网站支持</span><span class="tag">大赛简介</span><span class="tag">参赛事宜</span><span class="tag">奖项设置</span><span class="tag">云轩杯</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">云轩杯大赛官网
+首页
+大赛简介
+参赛事宜
+奖项设置
+活动通知
+报名参赛
+끠
+证书查询
+넳
+넲
+关于举办第三届“云轩杯”全国中小学、幼儿园教师信息化教学创新大赛的通知
+넶
+222
+2025-12-30
+教育资讯
+2023-12-20
+넖
+关于组织推荐2023部级特教精品课评审专家的通知
+2023-11-14
+넖
+重磅!国家智慧教育公共服务平台新版上线! “智慧教育”APP发布!
+2023-11-14
+넖
+中国语言文字数字博物馆移动端 “语博”App正式上线
+大赛简介
+为推进教育数字化转型，促进优质教育资源共建共享，进一步提升教师微课设计和制作水平，持续实施国家教育数字化战略行动，以教育数字化支撑引领教育现代化，加快信息化时代教育变革，着力构建基于信息技术的新型教育教学模式，促进信息技术与教育教学深度融合，逐步实现信息化教与学应用师生全覆盖，实施人工智能助推教师队伍建设行动，经研究，决定举办第一届“云轩杯”全国中小学、幼儿园教师信息化教学创新大赛。
+大赛简介
+参赛事宜
+参赛活动
+奖项设置
+精彩回顾
+电子邮箱
+yxsh231119@qq.com
+活动官网
+www.yxjyzx.com
+官方微...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="北京学前教育网 http://www.bjxqjy.com.cn/newsdetail?id=2504 北京学前教育网--学前教育职业发展平台
+欢迎来到北京学前教育官网！
+首页
+在线客服
+报名咨询
+报名系统
+搜索
+热门搜索：
+幼师比赛
+院校生比赛
+幼师资源
+职业培训
+证书检索
+首页
+幼儿园
+幼师比赛
+学前院校
+院校生比赛
+实习就业
+职业培训
+教育信息化
+活动广场
+资源分享
+活动广场
+活动广场
+相关资讯
+更多 +
+活动广场
+首页
+活动广场
+活动广场
+第九届全国幼儿教师专业基本功比赛通知
+【摘要】：截止">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">北京学前教育网</h2>
+                <a href="http://www.bjxqjy.com.cn/newsDetail?id=2504" target="_blank" class="site-url">www.bjxqjy.com.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《北京学前教育网》。页面内容较为丰富，约 3000 字符。页面包含 13 个链接, 12 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">13</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">12</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">3000 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">活动广场</span><span class="tag">全国促进幼师</span><span class="tag">格式提交</span><span class="tag">北京学前教育</span><span class="tag">首页</span><span class="tag">届全国幼儿教</span><span class="tag">师专业基本功</span><span class="tag">指导教师奖</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">北京学前教育网--学前教育职业发展平台
+欢迎来到北京学前教育官网！
+首页
+在线客服
+报名咨询
+报名系统
+搜索
+热门搜索：
+幼师比赛
+院校生比赛
+幼师资源
+职业培训
+证书检索
+首页
+幼儿园
+幼师比赛
+学前院校
+院校生比赛
+实习就业
+职业培训
+教育信息化
+活动广场
+资源分享
+活动广场
+活动广场
+相关资讯
+更多 +
+活动广场
+首页
+活动广场
+活动广场
+第九届全国幼儿教师专业基本功比赛通知
+【摘要】：截止日期：2026年4月22日
+各省、市、自治区有关幼儿园、学前专业院校及相关单位：
+为深入贯彻落实“二十届三中全会”会议精神，推进学前教育高质量发展，搭建教师职业发展平台，推动基础教育综合改革的有效实施，强化教师专业基本功训练，提高教育教学能力，补充当前幼儿教师培养培训方式，有效推动以赛促教、以赛促学、以赛促发展，决定联合举办“第
+九
+届全国幼儿教师专业基本功比赛”，具体通知如下：
+一、活动组织
+北京学前教育协会、北京学前教育网
+二、参赛对象
+全国幼儿园教师、学前专业院校在校生、教研机构教研员等相关学前教育从业者。
+三、比赛时间
+1
+、作品投递时间：
+2026.1.22-4.22
+2
+、作品评审...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/93jbjvpbyj2ip-xuvibita 2026年度九州杯全国研学课程设计大赛通知
+原创
+九州杯大赛公众号
+九州杯大赛公众号
+九州杯大赛公众号
+在小说阅读器中沉浸阅读
+为全面贯彻党的教育方针，从学科教育的角度落实立德树人根本任务，帮助教师在研学课程实施中引导大中小学生了解国情、热爱祖国、开阔眼界、增长知识，提高其社会责任感、实践能力和创新精神，自
+2017年以来，九州杯研学大赛组委会连续举办了九届全国研学课程设计大赛和二十几场公益活动，">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/93JbJvpBYJ2IP-XUViBItA" target="_blank" class="site-url">mp.weixin.qq.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个腾讯教育平台，标题为《Unknown》。页面内容较为丰富，约 3000 字符。页面包含 8 个链接, 21 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">8</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">21</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">3000 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">编辑部</span><span class="tag">参考</span><span class="tag">中学地理教学</span><span class="tag">陕西师范大学</span><span class="tag">九州杯大赛公</span><span class="tag">众号</span><span class="tag">九州杯研学大</span><span class="tag">华东师范大学</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">2026年度九州杯全国研学课程设计大赛通知
+原创
+九州杯大赛公众号
+九州杯大赛公众号
+九州杯大赛公众号
+在小说阅读器中沉浸阅读
+为全面贯彻党的教育方针，从学科教育的角度落实立德树人根本任务，帮助教师在研学课程实施中引导大中小学生了解国情、热爱祖国、开阔眼界、增长知识，提高其社会责任感、实践能力和创新精神，自
+2017年以来，九州杯研学大赛组委会连续举办了九届全国研学课程设计大赛和二十几场公益活动，累计超60余万人次参加线上、线下活动和观看活动直播，并向部分参赛学校、工作室捐赠图书期刊超300万元，受到社会各界的一致好评，取得了良好的社会效益。
+为进一步推进地理教育课程改革深入开展和促进研学课程实践与理论研究，
+切实发挥研学课程的立德树人作用
+，
+九州杯研学大赛组委会继续组织
+“2026年度九州杯研学课程设计大赛”，欢迎各地高校师生、中小学教师、教研员、名师工作室、研学公司、景区、研学基地等以集体或者个人方式报名参赛。
+一、活动组织
+指导单位：
+中国教育学会地理教学专业委员会
+《中国国家地理》杂志社
+主
+办：
+九州杯研学大赛组委会
+冠名协办：
+九州文化教育（江西
+·上饶）
+学术评审：
+华...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="关于征集2026年度全国教育教学科研成果的通知 http://cnddjy.cn/column.asp?model=content_detail&column_id=20021&c_id=9713 ">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">关于征集2026年度全国教育教学科研成果的通知</h2>
+                <a href="http://cnddjy.cn/Column.asp?Model=Content_Detail&Column_ID=20021&C_ID=9713" target="_blank" class="site-url">cnddjy.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个网站，标题为《关于征集2026年度全国教育教学科研成果的通知》。页面内容较少，可能是动态加载的单页应用。页面包含 36 个链接, 8 张图片。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">36</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">8</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">0 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">无内容</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="通知 https://jxxy.qpedu.cn/jykx/glps/511515.htm 通知 | 关于组织参加2026年“黄浦杯”长三角城市群“人工智能时代的新教研”征文暨青浦区优秀教育科研论文推选活动的通知
+首 页
+学院简介
+课程研修
+教师教育
+《青浦实验》
+教育科研
+德育研究
+教育技术
+党建园地
+工会之家
+各类评审
+当前位置：
+首页
+>
+教育科研
+>
+各类评审
+>
+正文
+通知 | 关于组织参加2026年“黄浦杯”长三角城市群“人工智能时代的新教研”征文暨青浦区优秀教育科研论文推选">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">通知</h2>
+                <a href="https://jxxy.qpedu.cn/jykx/glps/511515.htm" target="_blank" class="site-url">jxxy.qpedu.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个教育部官方网站，标题为《通知》。页面内容较为丰富，约 1045 字符。页面包含 25 个链接。主要内容涉及：教学资源、教师培训、通知公告。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">25</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">1045 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">黄浦杯</span><span class="tag">长三角城市群</span><span class="tag">关于组织参加</span><span class="tag">人工智能时代</span><span class="tag">的新教研</span><span class="tag">征文暨青浦区</span><span class="tag">上海市青浦区</span><span class="tag">教育学院</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">通知 | 关于组织参加2026年“黄浦杯”长三角城市群“人工智能时代的新教研”征文暨青浦区优秀教育科研论文推选活动的通知
+首 页
+学院简介
+课程研修
+教师教育
+《青浦实验》
+教育科研
+德育研究
+教育技术
+党建园地
+工会之家
+各类评审
+当前位置：
+首页
+>
+教育科研
+>
+各类评审
+>
+正文
+通知 | 关于组织参加2026年“黄浦杯”长三角城市群“人工智能时代的新教研”征文暨青浦区优秀教育科研论文推选活动的通知
+发布日期:2026-03-17 11:08:48   来源:
+上海市青浦区教育学院
+浏览数:
+区教育系统各单位：
+为激发教师应用人工智能的主动性与创造性，提炼教师在应用过程中的独特做法与有效经验，长三角城市群教育科研协作共同体、上海市教育科学研究院普通教育研究所、上海市黄浦区教育局和《上海教育科研》编辑部联合举办“人工智能时代的新教研”征文活动，经研究决定，青浦区将开展相应主题的优秀教育科研论文推选，参加长三角城市群征文活动，现将有关事项通知如下。
+附件1.20260317-关于组织参加2026年“黄浦杯”征文暨青浦区优秀教科研论文推选的通知
+/wcm.files/upload/C...</div>
+            </div>
+        </div>
+    </article>
+
+</main>
+
+    <footer class="footer">
+        <p>由 Web Crawler Tool 自动生成 | 2026-03-20 17:56</p>
+    </footer>
+    
+    <script>
+        // 搜索功能
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('.site-card');
+            
+            cards.forEach(card => {
+                const searchData = card.getAttribute('data-search');
+                if (searchData.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+        
+        // 折叠/展开功能
+        function toggleContent(element) {
+            element.classList.toggle('collapsed');
+            const content = element.nextElementSibling;
+            content.classList.toggle('hidden');
+        }
+    </script>
+</body>
+</html>

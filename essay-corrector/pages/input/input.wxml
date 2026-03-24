@@ -1,0 +1,74 @@
+<!-- 作文输入页 -->
+<view class="container">
+  <!-- 作文类型选择 -->
+  <view class="card type-card">
+    <view class="section-title">作文类型</view>
+    <view class="type-list">
+      <view 
+        class="type-item {{essayType === item.value ? 'active' : ''}}"
+        wx:for="{{essayTypes}}"
+        wx:key="value"
+        data-type="{{item.value}}"
+        bindtap="selectType"
+      >
+        {{item.label}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 作文标题 -->
+  <view class="card">
+    <view class="section-title">作文标题</view>
+    <input 
+      class="title-input"
+      placeholder="请输入作文标题（选填）"
+      value="{{title}}"
+      bindinput="onTitleInput"
+    />
+  </view>
+
+  <!-- 作文内容 -->
+  <view class="card content-card">
+    <view class="section-title">作文内容</view>
+    <textarea 
+      class="content-textarea"
+      placeholder="请在此输入或粘贴您的作文内容...&#10;&#10;建议字数：300-2000字&#10;&#10;支持：记叙文、议论文、说明文、应用文等多种文体"
+      value="{{content}}"
+      bindinput="onContentInput"
+      maxlength="5000"
+      show-count
+    />
+    <view class="word-count">{{content.length}} 字</view>
+  </view>
+
+  <!-- 年级选择（可选） -->
+  <view class="card">
+    <view class="section-title">所在年级（选填）</view>
+    <picker mode="selector" range="{{grades}}" value="{{gradeIndex}}" bindchange="onGradeChange">
+      <view class="picker-value">
+        {{gradeIndex >= 0 ? grades[gradeIndex] : '请选择年级'}}
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 提交按钮 -->
+  <view class="submit-area">
+    <button 
+      class="btn-primary {{!content.trim() ? 'disabled' : ''}}" 
+      bindtap="submitEssay"
+      disabled="{{!content.trim() || isSubmitting}}"
+    >
+      <text wx:if="{{!isSubmitting}}">🚀 开始批改</text>
+      <text wx:else>批改中...</text>
+    </button>
+    <view class="submit-tip">AI 分析大约需要 10-30 秒</view>
+  </view>
+</view>
+
+<!-- 加载遮罩 -->
+<view class="loading-mask" wx:if="{{isSubmitting}}">
+  <view class="loading-spinner"></view>
+  <view class="loading-text">AI 正在认真批改中...</view>
+  <view class="loading-subtext">正在分析文章结构、语言表达、思想内容...</view>
+</view>

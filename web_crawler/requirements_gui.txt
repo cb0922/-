@@ -1,0 +1,16 @@
+# GUI应用依赖
+PyQt6>=6.4.0
+pyinstaller>=5.0
+
+# 爬虫核心依赖 (从requirements.txt)
+aiohttp>=3.8.0
+aiofiles>=0.8.0
+beautifulsoup4>=4.11.0
+lxml>=4.9.0
+pandas>=1.5.0
+openpyxl>=3.0.0
+tqdm>=4.64.0
+fake-useragent>=1.1.0
+
+# 可选：Playwright用于动态渲染
+# playwright>=1.30.0

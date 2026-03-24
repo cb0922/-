@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>比赛通知抓取报告 V2</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header-meta {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        /* 统计卡片 */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            padding: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .stat-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .stat-card.success { border-left-color: var(--success); }
+        .stat-card.warning { border-left-color: var(--warning); }
+        .stat-card.danger { border-left-color: var(--danger); }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        /* 搜索栏 */
+        .search-container {
+            padding: 0 1.5rem 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        /* 内容区域 */
+        .content {
+            padding: 0 1.5rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* 网站卡片 */
+        .site-card {
+            background: var(--card);
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .site-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .site-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        
+        .site-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+        
+        .site-url {
+            color: var(--primary);
+            font-size: 0.85rem;
+            word-break: break-all;
+            text-decoration: none;
+        }
+        
+        .site-url:hover {
+            text-decoration: underline;
+        }
+        
+        .site-status {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+        
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+        
+        .site-body {
+            padding: 1.5rem;
+        }
+        
+        /* 内容区域 */
+        .content-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .section-title:hover {
+            color: var(--primary);
+        }
+        
+        /* 改进的内容显示 */
+        .content-display {
+            background: #fafafa;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            font-size: 0.95rem;
+            line-height: 1.8;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .content-display h1, 
+        .content-display h2, 
+        .content-display h3 {
+            margin: 1rem 0 0.5rem 0;
+            color: var(--text);
+        }
+        
+        .content-display p {
+            margin-bottom: 0.75rem;
+        }
+        
+        .content-display ul, 
+        .content-display ol {
+            margin: 0.5rem 0;
+            padding-left: 1.5rem;
+        }
+        
+        .content-display li {
+            margin: 0.25rem 0;
+        }
+        
+        /* 完整内容模态框 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .modal-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex: 1;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .modal-close {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tag.pdf {
+            background: #ef4444;
+        }
+        
+        /* 元数据网格 */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .meta-item {
+            background: var(--bg);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+        }
+        
+        .meta-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .meta-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        /* 操作按钮 */
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .action-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        .action-btn:hover {
+            background: var(--bg);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .site-header {
+                flex-direction: column;
+            }
+            
+            .meta-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+
+    <header class="header">
+        <h1>比赛通知抓取报告 V2</h1>
+        <div class="header-meta">
+            生成时间: 2026年03月20日 15:03:47 | 
+            共爬取 28 个网页
+        </div>
+    </header>
+
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-value">28</div>
+            <div class="stat-label">爬取网页数</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value">28</div>
+            <div class="stat-label">成功</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value">0</div>
+            <div class="stat-label">失败</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">6</div>
+            <div class="stat-label">PDF文件数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">287</div>
+            <div class="stat-label">链接总数</div>
+        </div>
+    </div>
+
+
+    <div class="search-container">
+        <input type="text" class="search-box" placeholder="搜索标题、URL或内容..." id="searchInput">
+    </div>
+
+<main class="content">
+
+    <article class="site-card" data-search=""语文报杯"全国语文微课大赛 https://wkds.zhyww.cn/ [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">"语文报杯"全国语文微课大赛</h2>
+                <a href="https://wkds.zhyww.cn/" target="_blank" class="site-url">wkds.zhyww.cn</a>
+                <span class="tag pdf">第九届语文报杯全国语文微课大.pdf</span><span class="tag pdf">第八届语文报杯全国语文微课大.pdf</span>
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">12</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">2</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-8004479526824823601')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-8004479526824823601">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>"语文报杯"全国语文微课大赛 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-8004479526824823601')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="教育部教育技术与资源发展中心(中央电化教育馆) https://www.ncet.edu.cn/zhuzhan/sytztg/20250430/6449.html [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">教育部教育技术与资源发展中心(中央电化教育馆)</h2>
+                <a href="https://www.ncet.edu.cn/zhuzhan/sytztg/20250430/6449.html" target="_blank" class="site-url">www.ncet.edu.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-3308727405732167696')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-3308727405732167696">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>教育部教育技术与资源发展中心(中央电化教育馆) - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-3308727405732167696')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="企鹅教师助手 https://aiteach.qq.com/jsb?micro-app-jingshibei=%2fhome [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">企鹅教师助手</h2>
+                <a href="https://aiteach.qq.com/jsb?micro-app-jingshibei=%2Fhome" target="_blank" class="site-url">aiteach.qq.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-488283111507365779')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-488283111507365779">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>企鹅教师助手 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-488283111507365779')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="地方学习平台 https://www.xuexi.cn/local/normaltemplate.html?itemid=9877863198225686302 [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">地方学习平台</h2>
+                <a href="https://www.xuexi.cn/local/normalTemplate.html?itemId=9877863198225686302" target="_blank" class="site-url">www.xuexi.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-5080591292574899474')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-5080591292574899474">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>地方学习平台 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-5080591292574899474')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知 https://cat.jzmu.edu.cn/info/1223/2366.htm [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知</h2>
+                <a href="https://cat.jzmu.edu.cn/info/1223/2366.htm" target="_blank" class="site-url">cat.jzmu.edu.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--97001372606054612')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--97001372606054612">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>关于举办第七届“匠心筑梦 领航未来”全国高校教师技能创新大赛的通知 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--97001372606054612')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="全国教育创新科研成果大赛官网 http://chengguodasai.com/ [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">全国教育创新科研成果大赛官网</h2>
+                <a href="http://chengguodasai.com/" target="_blank" class="site-url">chengguodasai.com</a>
+                <span class="tag pdf">全国教育创新科研成果大.pdf</span>
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">11</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">1</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--3152399055744611918')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--3152399055744611918">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>全国教育创新科研成果大赛官网 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--3152399055744611918')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="教育部教育技术与资源发展中心(中央电化教育馆) https://www.ncet.edu.cn/zhuzhan/ywgzxmhd/20251022/6646.html [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">教育部教育技术与资源发展中心(中央电化教育馆)</h2>
+                <a href="https://www.ncet.edu.cn/zhuzhan/ywgzxmhd/20251022/6646.html" target="_blank" class="site-url">www.ncet.edu.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-4890798173873316956')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-4890798173873316956">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>教育部教育技术与资源发展中心(中央电化教育馆) - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-4890798173873316956')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="中国好创意大赛官网 https://www.cdec.org.cn/articledetail/2109 [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">中国好创意大赛官网</h2>
+                <a href="https://www.cdec.org.cn/articleDetail/2109" target="_blank" class="site-url">www.cdec.org.cn</a>
+                <span class="tag pdf">第九届全国数字创意教学技能大.pdf</span>
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">11</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">1</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--4260526125636742118')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--4260526125636742118">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>中国好创意大赛官网 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--4260526125636742118')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="当代学前教育网 http://www.ddxqjy.com/maindetail?menuid=1&id=8671&pid=8670 [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">当代学前教育网</h2>
+                <a href="http://www.ddxqjy.com/mainDetail?menuId=1&id=8671&pid=8670" target="_blank" class="site-url">www.ddxqjy.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-7289491948768157831')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-7289491948768157831">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>当代学前教育网 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-7289491948768157831')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="中国儿童中心 通知公告 第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知 https://www.ccc.org.cn/art/2025/12/11/art_9_230927.html [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">中国儿童中心 通知公告 第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知</h2>
+                <a href="https://www.ccc.org.cn/art/2025/12/11/art_9_230927.html" target="_blank" class="site-url">www.ccc.org.cn</a>
+                <span class="tag pdf">新模式全国未成年人校外教育兴趣小组交流活.pdf</span>
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">12</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">1</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-4502518212440800682')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-4502518212440800682">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>中国儿童中心 通知公告 第九届“新理念 新模式”全国未成年人校外教育兴趣小组交流活动征稿通知 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-4502518212440800682')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/d3vl5mmlj7qjkg5pw9_v3a [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/D3vl5mMlj7Qjkg5PW9_v3A" target="_blank" class="site-url">mp.weixin.qq.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--331206224054956234')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--331206224054956234">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Unknown - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--331206224054956234')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="中国教育技术协会第三届教育数字人大赛 https://digital.gkfz.net/index.html [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">中国教育技术协会第三届教育数字人大赛</h2>
+                <a href="https://digital.gkfz.net/index.html" target="_blank" class="site-url">digital.gkfz.net</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-8469692586411681811')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-8469692586411681811">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>中国教育技术协会第三届教育数字人大赛 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-8469692586411681811')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="网络活动 https://www.qsnedu.com/eduplatform/html/wlhd/?orgid=000044cde8dee620414ab60361c829108342&activityid=00006e85074562d245e68d3776eb6bdca46a#/home [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">网络活动</h2>
+                <a href="https://www.qsnedu.com/eduplatform/html/wlhd/?orgId=000044cde8dee620414ab60361c829108342&activityId=00006e85074562d245e68d3776eb6bdca46a#/home" target="_blank" class="site-url">www.qsnedu.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--4612794248362287132')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--4612794248362287132">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>网络活动 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--4612794248362287132')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/5kict2bmx1mjohqp8kn8sq [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/5KIcT2BMx1MjoHQp8KN8sQ" target="_blank" class="site-url">mp.weixin.qq.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-4848820897446399542')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-4848820897446399542">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Unknown - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-4848820897446399542')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="首页 http://eochd.com/ [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">首页</h2>
+                <a href="http://eochd.com/" target="_blank" class="site-url">eochd.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--6373112655366993262')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--6373112655366993262">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>首页 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--6373112655366993262')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="中小学班主任【官方】 https://www.zxxbzr.cn/ [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">中小学班主任【官方】</h2>
+                <a href="https://www.zxxbzr.cn/" target="_blank" class="site-url">www.zxxbzr.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-2684475216996924395')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-2684475216996924395">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>中小学班主任【官方】 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-2684475216996924395')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="学习强国 https://www.xuexi.cn/lgpage/detail/index.html?id=10174814188860453168&amp;item_id=10174814188860453168 [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">学习强国</h2>
+                <a href="https://www.xuexi.cn/lgpage/detail/index.html?id=10174814188860453168&amp;item_id=10174814188860453168" target="_blank" class="site-url">www.xuexi.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-4924246035476381338')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-4924246035476381338">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>学习强国 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-4924246035476381338')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search=""学科网杯"全国中小学优秀教学课例大赛报名官网 https://yx.xkw.com/hd/2026jxklds/ [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">"学科网杯"全国中小学优秀教学课例大赛报名官网</h2>
+                <a href="https://yx.xkw.com/hd/2026jxklds/" target="_blank" class="site-url">yx.xkw.com</a>
+                <span class="tag pdf">全国中小学优秀教学课例大.pdf</span>
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">11</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">1</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--2539486168205339651')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--2539486168205339651">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>"学科网杯"全国中小学优秀教学课例大赛报名官网 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--2539486168205339651')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/2it_mg3uwzqjxdugbpuo6q [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/2iT_Mg3UWZQJXDUgbPUO6Q" target="_blank" class="site-url">mp.weixin.qq.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--23653887252347493')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--23653887252347493">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Unknown - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--23653887252347493')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="2026第四届东方创意之星教师教学创新大赛丨教师赛 https://www.shejijingsai.com/2026/01/1477941.html [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">2026第四届东方创意之星教师教学创新大赛丨教师赛</h2>
+                <a href="https://www.shejijingsai.com/2026/01/1477941.html" target="_blank" class="site-url">www.shejijingsai.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-7499073722058626672')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-7499073722058626672">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>2026第四届东方创意之星教师教学创新大赛丨教师赛 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-7499073722058626672')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="当代学前教育网 http://www.ddxqjy.com/megagameindex [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">当代学前教育网</h2>
+                <a href="http://www.ddxqjy.com/megagameIndex" target="_blank" class="site-url">www.ddxqjy.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-9027371073029947389')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-9027371073029947389">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>当代学前教育网 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-9027371073029947389')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/ivalm6_hqjf1bgf6ydgw9q [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/IvalM6_hqjF1Bgf6ydGW9Q" target="_blank" class="site-url">mp.weixin.qq.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--7644531581117600901')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--7644531581117600901">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Unknown - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--7644531581117600901')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/astgwd_ye5vq8ianj5mc9w [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/aStGwd_ye5vq8IANj5mC9w" target="_blank" class="site-url">mp.weixin.qq.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-5402145588437995544')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-5402145588437995544">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Unknown - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-5402145588437995544')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="云轩杯大赛官网 https://yxjyzx.com/ [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">云轩杯大赛官网</h2>
+                <a href="https://yxjyzx.com/" target="_blank" class="site-url">yxjyzx.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-3384890460488595579')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-3384890460488595579">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>云轩杯大赛官网 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-3384890460488595579')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="北京学前教育网 http://www.bjxqjy.com.cn/newsdetail?id=2504 [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">北京学前教育网</h2>
+                <a href="http://www.bjxqjy.com.cn/newsDetail?id=2504" target="_blank" class="site-url">www.bjxqjy.com.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal--8890418323964653210')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal--8890418323964653210">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>北京学前教育网 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal--8890418323964653210')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="unknown https://mp.weixin.qq.com/s/93jbjvpbyj2ip-xuvibita [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">Unknown</h2>
+                <a href="https://mp.weixin.qq.com/s/93JbJvpBYJ2IP-XUViBItA" target="_blank" class="site-url">mp.weixin.qq.com</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-774999564454857299')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-774999564454857299">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Unknown - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-774999564454857299')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="关于征集2026年度全国教育教学科研成果的通知 http://cnddjy.cn/column.asp?model=content_detail&column_id=20021&c_id=9713 [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">关于征集2026年度全国教育教学科研成果的通知</h2>
+                <a href="http://cnddjy.cn/Column.asp?Model=Content_Detail&Column_ID=20021&C_ID=9713" target="_blank" class="site-url">cnddjy.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-6305732867822646296')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-6305732867822646296">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>关于征集2026年度全国教育教学科研成果的通知 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-6305732867822646296')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+
+    <article class="site-card" data-search="通知 https://jxxy.qpedu.cn/jykx/glps/511515.htm [html_content_truncated]">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">通知</h2>
+                <a href="https://jxxy.qpedu.cn/jykx/glps/511515.htm" target="_blank" class="site-url">jxxy.qpedu.cn</a>
+                
+            </div>
+            <span class="site-status status-success">OK</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">24 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">10</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">PDF文件</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <div class="section-title" onclick="toggleModal('modal-2213028844691879156')">
+                    📄 正文内容 (点击查看完整内容)
+                </div>
+                <div class="content-display">
+[HTML_CONTENT_TRUNCATED]
+                </div>
+            </div>
+        </div>
+    </article>
+    
+    <!-- 完整内容模态框 -->
+    <div class="modal-overlay" id="modal-2213028844691879156">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>通知 - 完整内容</h3>
+                <button class="modal-close" onclick="closeModal('modal-2213028844691879156')">关闭</button>
+            </div>
+            <div class="modal-body">
+[HTML_CONTENT_TRUNCATED]
+            </div>
+        </div>
+    </div>
+
+</main>
+
+    <footer class="footer">
+        <p>Generated by Web Crawler Tool | 2026-03-20 15:03</p>
+    </footer>
+    
+    <script>
+        // 搜索功能
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('.site-card');
+            
+            cards.forEach(card => {
+                const searchData = card.getAttribute('data-search');
+                if (searchData.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+        
+        // 模态框控制
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.toggle('active');
+        }
+        
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('active');
+        }
+        
+        // 点击模态框外部关闭
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

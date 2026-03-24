@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI作文批改工具</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header class="header">
+            <h1>📝 AI作文批改工具</h1>
+            <p class="subtitle">智能识别 · 专业批改 · 一键润色</p>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="main">
+            <!-- 左侧：输入区 -->
+            <section class="input-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>📄 作文输入</h2>
+                        <div class="input-tabs">
+                            <button class="tab-btn active" data-tab="text">文本输入</button>
+                            <button class="tab-btn" data-tab="image">图片识别</button>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <!-- 文本输入 -->
+                        <div class="tab-content active" id="text-tab">
+                            <div class="form-group">
+                                <label>作文标题（选填）</label>
+                                <input type="text" id="essay-title" placeholder="请输入作文标题">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>作文类型</label>
+                                <select id="essay-type">
+                                    <option value="记叙文">记叙文</option>
+                                    <option value="议论文">议论文</option>
+                                    <option value="说明文">说明文</option>
+                                    <option value="应用文">应用文</option>
+                                    <option value="散文">散文</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>作文内容</label>
+                                <textarea id="essay-content" placeholder="请在此输入或粘贴您的作文内容...
+
+建议字数：300-2000字
+
+支持：记叙文、议论文、说明文、应用文、散文等多种文体"></textarea>
+                                <div class="word-count">字数：<span id="word-count">0</span></div>
+                            </div>
+                        </div>
+                        
+                        <!-- 图片输入 -->
+                        <div class="tab-content" id="image-tab">
+                            <div class="upload-area" id="upload-area">
+                                <div class="upload-icon">📷</div>
+                                <div class="upload-text">点击或拖拽上传图片</div>
+                                <div class="upload-hint">支持 JPG、PNG、JPEG 格式</div>
+                                <input type="file" id="file-input" accept="image/*" hidden>
+                            </div>
+                            <div class="image-preview" id="image-preview" hidden>
+                                <img id="preview-img" src="" alt="预览">
+                                <button class="btn-remove" id="remove-image">✕ 移除</button>
+                            </div>
+                            <div class="ocr-status" id="ocr-status"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer">
+                        <button class="btn btn-primary" id="btn-correct">
+                            <span class="btn-icon">✨</span>
+                            <span class="btn-text">开始批改</span>
+                        </button>
+                        <button class="btn btn-secondary" id="btn-clear">清空</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右侧：结果区 -->
+            <section class="result-section">
+                <div class="card" id="result-card" hidden>
+                    <div class="card-header">
+                        <h2>📊 批改结果</h2>
+                        <button class="btn-export" id="btn-export">💾 导出</button>
+                    </div>
+                    
+                    <div class="card-body">
+                        <!-- 评分概览 -->
+                        <div class="score-overview">
+                            <div class="score-circle">
+                                <div class="score-number" id="total-score">--</div>
+                                <div class="score-label">总分</div>
+                            </div>
+                            <div class="score-level" id="score-level">--</div>
+                        </div>
+                        
+                        <!-- 分项得分 -->
+                        <div class="dimension-scores" id="dimension-scores">
+                            <!-- 动态生成 -->
+                        </div>
+                        
+                        <!-- 详细评价 -->
+                        <div class="evaluation-section">
+                            <h3>📝 总体评价</h3>
+                            <div class="evaluation-content" id="overall-comment"></div>
+                        </div>
+                        
+                        <!-- 文章亮点 -->
+                        <div class="evaluation-section">
+                            <h3>✨ 文章亮点</h3>
+                            <ul class="highlight-list" id="highlights"></ul>
+                        </div>
+                        
+                        <!-- 改进建议 -->
+                        <div class="evaluation-section">
+                            <h3>💡 改进建议</h3>
+                            <ul class="suggestion-list" id="suggestions"></ul>
+                        </div>
+                        
+                        <!-- 润色版本 -->
+                        <div class="evaluation-section">
+                            <h3>✍️ 润色版本</h3>
+                            <div class="polished-content" id="polished-version"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 空状态 -->
+                <div class="empty-state" id="empty-state">
+                    <div class="empty-icon">📝</div>
+                    <div class="empty-text">请在左侧输入作文内容</div>
+                    <div class="empty-hint">支持文本输入或图片识别</div>
+                </div>
+                
+                <!-- 加载状态 -->
+                <div class="loading-state" id="loading-state" hidden>
+                    <div class="spinner"></div>
+                    <div class="loading-text">AI正在批改中...</div>
+                    <div class="loading-subtext">正在分析文章结构、语言表达、思想内容</div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 设置面板 -->
+        <div class="settings-panel" id="settings-panel" hidden>
+            <div class="settings-content">
+                <div class="settings-header">
+                    <h3>⚙️ 设置</h3>
+                    <button class="btn-close" id="btn-close-settings">✕</button>
+                </div>
+                <div class="settings-body">
+                    <div class="form-group">
+                        <label>Kimi API Key</label>
+                        <input type="password" id="api-key" placeholder="请输入您的Kimi API Key">
+                        <div class="form-hint">
+                            获取地址：<a href="https://platform.moonshot.cn/" target="_blank">https://platform.moonshot.cn/</a>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>批改模式</label>
+                        <select id="correction-mode">
+                            <option value="auto">自动（有API用AI，无API用模拟）</option>
+                            <option value="mock">仅模拟（无需API）</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="settings-footer">
+                    <button class="btn btn-primary" id="btn-save-settings">保存设置</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <footer class="footer">
+            <button class="btn-settings" id="btn-settings">⚙️ 设置</button>
+            <span class="footer-text">AI作文批改工具 v1.0</span>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

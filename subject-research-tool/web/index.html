@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社会学科课题创作助手 - 专为教师设计</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">📚</span>
+                    <span class="logo-text">课题创作助手</span>
+                </div>
+                <p class="logo-subtitle">社会学科专用</p>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-title">创作流程</div>
+                    <ul class="nav-list">
+                        <li class="nav-item active" data-step="topic">
+                            <span class="nav-icon">💡</span>
+                            <span class="nav-text">选题建议</span>
+                        </li>
+                        <li class="nav-item" data-step="outline">
+                            <span class="nav-icon">📝</span>
+                            <span class="nav-text">生成大纲</span>
+                        </li>
+                        <li class="nav-item" data-step="content">
+                            <span class="nav-icon">✍️</span>
+                            <span class="nav-text">内容创作</span>
+                        </li>
+                        <li class="nav-item" data-step="polish">
+                            <span class="nav-icon">✨</span>
+                            <span class="nav-text">润色完善</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-title">我的课题</div>
+                    <ul class="nav-list" id="project-list">
+                        <!-- 动态加载项目列表 -->
+                    </ul>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="btn btn-primary btn-block" id="btn-new-project">
+                    <span>+</span> 新建课题
+                </button>
+                <button class="btn-settings" id="btn-settings">⚙️ 设置</button>
+            </div>
+        </aside>
+        
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="top-bar">
+                <div class="breadcrumb">
+                    <span id="current-project">未选择课题</span>
+                    <span class="separator">/</span>
+                    <span id="current-step">选题建议</span>
+                </div>
+                <div class="top-actions">
+                    <button class="btn btn-secondary" id="btn-export">📥 导出</button>
+                    <button class="btn btn-secondary" id="btn-save">💾 保存</button>
+                </div>
+            </header>
+            
+            <!-- 工作区 -->
+            <div class="workspace">
+                <!-- 步骤1: 选题建议 -->
+                <section class="step-panel active" id="step-topic">
+                    <div class="panel-header">
+                        <h2>💡 智能选题建议</h2>
+                        <p class="panel-desc">根据您的学科和教学实际，AI为您推荐合适的课题方向</p>
+                    </div>
+                    
+                    <div class="panel-body">
+                        <div class="form-card">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>学科领域</label>
+                                    <select id="subject-select">
+                                        <option value="">请选择学科</option>
+                                        <option value="思想政治">思想政治</option>
+                                        <option value="历史">历史</option>
+                                        <option value="地理">地理</option>
+                                        <option value="综合">综合/跨学科</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>教学年级</label>
+                                    <select id="grade-select">
+                                        <option value="">请选择年级</option>
+                                        <option value="小学">小学</option>
+                                        <option value="初中">初中</option>
+                                        <option value="高中">高中</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>课题类型</label>
+                                    <select id="research-type-select">
+                                        <option value="">请选择类型</option>
+                                        <option value="教育实践">教育实践</option>
+                                        <option value="理论研究">理论研究</option>
+                                        <option value="调查研究">调查研究</option>
+                                        <option value="案例研究">案例研究</option>
+                                        <option value="实验研究">实验研究</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>关键词（选填）</label>
+                                    <input type="text" id="keywords-input" placeholder="输入关键词，用逗号分隔">
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-primary btn-large" id="btn-generate-topics">
+                                <span class="btn-icon">🤖</span>
+                                生成选题建议
+                            </button>
+                        </div>
+                        
+                        <div class="topics-result" id="topics-result">
+                            <!-- 选题结果 -->
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- 步骤2: 生成大纲 -->
+                <section class="step-panel" id="step-outline">
+                    <div class="panel-header">
+                        <h2>📝 课题研究大纲</h2>
+                        <p class="panel-desc">基于选题生成完整的研究框架和实施方案</p>
+                    </div>
+                    
+                    <div class="panel-body">
+                        <div class="outline-editor">
+                            <div class="outline-form">
+                                <div class="form-group">
+                                    <label>课题标题</label>
+                                    <input type="text" id="outline-title" placeholder="请输入课题标题">
+                                </div>
+                                <button class="btn btn-primary" id="btn-generate-outline">
+                                    <span class="btn-icon">🤖</span>
+                                    生成大纲
+                                </button>
+                            </div>
+                            
+                            <div class="outline-content" id="outline-content">
+                                <!-- 大纲内容 -->
+                                <div class="empty-state">
+                                    <div class="empty-icon">📝</div>
+                                    <p>先生成选题，然后点击"生成大纲"</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- 步骤3: 内容创作 -->
+                <section class="step-panel" id="step-content">
+                    <div class="panel-header">
+                        <h2>✍️ 内容创作</h2>
+                        <p class="panel-desc">根据大纲逐章撰写课题内容</p>
+                    </div>
+                    
+                    <div class="panel-body">
+                        <div class="content-workspace">
+                            <div class="content-sidebar">
+                                <div class="section-list" id="section-list">
+                                    <div class="section-item active" data-section="background">
+                                        <span class="section-icon">📋</span>
+                                        <span class="section-name">研究背景</span>
+                                    </div>
+                                    <div class="section-item" data-section="literature">
+                                        <span class="section-icon">📖</span>
+                                        <span class="section-name">文献综述</span>
+                                    </div>
+                                    <div class="section-item" data-section="objectives">
+                                        <span class="section-icon">🎯</span>
+                                        <span class="section-name">研究目标</span>
+                                    </div>
+                                    <div class="section-item" data-section="methods">
+                                        <span class="section-icon">🔬</span>
+                                        <span class="section-name">研究方法</span>
+                                    </div>
+                                    <div class="section-item" data-section="implementation">
+                                        <span class="section-icon">⚙️</span>
+                                        <span class="section-name">实施过程</span>
+                                    </div>
+                                    <div class="section-item" data-section="results">
+                                        <span class="section-icon">📊</span>
+                                        <span class="section-name">研究成果</span>
+                                    </div>
+                                    <div class="section-item" data-section="conclusion">
+                                        <span class="section-icon">🎓</span>
+                                        <span class="section-name">结论展望</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="content-editor">
+                                <div class="editor-toolbar">
+                                    <button class="toolbar-btn" id="btn-ai-write" title="AI续写">
+                                        🤖 AI续写
+                                    </button>
+                                    <button class="toolbar-btn" id="btn-ai-expand" title="扩写">
+                                        ➕ 扩写
+                                    </button>
+                                    <div class="toolbar-divider"></div>
+                                    <select id="word-count-select">
+                                        <option value="500">约500字</option>
+                                        <option value="1000" selected>约1000字</option>
+                                        <option value="2000">约2000字</option>
+                                    </select>
+                                </div>
+                                <textarea class="content-textarea" id="content-textarea" 
+                                    placeholder="在此输入或生成内容..."></textarea>
+                                <div class="editor-status">
+                                    <span id="word-count-display">0 字</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- 步骤4: 润色完善 -->
+                <section class="step-panel" id="step-polish">
+                    <div class="panel-header">
+                        <h2>✨ 润色完善</h2>
+                        <p class="panel-desc">AI智能润色，提升文本质量</p>
+                    </div>
+                    
+                    <div class="panel-body">
+                        <div class="polish-workspace">
+                            <div class="polish-input">
+                                <div class="input-header">
+                                    <label>原文</label>
+                                    <button class="btn btn-secondary btn-small" id="btn-load-content">
+                                        加载当前内容
+                                    </button>
+                                </div>
+                                <textarea id="polish-source" placeholder="粘贴需要润色的文本..."></textarea>
+                                <button class="btn btn-primary" id="btn-polish">
+                                    <span class="btn-icon">✨</span>
+                                    开始润色
+                                </button>
+                            </div>
+                            
+                            <div class="polish-output" id="polish-output">
+                                <div class="output-header">
+                                    <label>润色结果</label>
+                                    <button class="btn btn-secondary btn-small" id="btn-apply-polish">
+                                        应用修改
+                                    </button>
+                                </div>
+                                <div class="polish-result-content" id="polish-result-content">
+                                    <div class="empty-state">
+                                        <div class="empty-icon">✨</div>
+                                        <p>润色后的内容将显示在这里</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    
+    <!-- 新建课题弹窗 -->
+    <div class="modal" id="new-project-modal" hidden>
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新建课题项目</h3>
+                <button class="btn-close" id="btn-close-modal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>课题标题</label>
+                    <input type="text" id="new-project-title" placeholder="请输入课题标题">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>学科</label>
+                        <select id="new-project-subject">
+                            <option value="思想政治">思想政治</option>
+                            <option value="历史">历史</option>
+                            <option value="地理">地理</option>
+                            <option value="综合">综合</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>年级</label>
+                        <select id="new-project-grade">
+                            <option value="小学">小学</option>
+                            <option value="初中">初中</option>
+                            <option value="高中">高中</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>课题类型</label>
+                    <select id="new-project-type">
+                        <option value="教育实践">教育实践</option>
+                        <option value="理论研究">理论研究</option>
+                        <option value="调查研究">调查研究</option>
+                        <option value="案例研究">案例研究</option>
+                        <option value="实验研究">实验研究</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>关键词</label>
+                    <input type="text" id="new-project-keywords" placeholder="用逗号分隔多个关键词">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-project">取消</button>
+                <button class="btn btn-primary" id="btn-create-project">创建</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 设置弹窗 -->
+    <div class="modal" id="settings-modal" hidden>
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚙️ 设置</h3>
+                <button class="btn-close" id="btn-close-settings">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Kimi API Key</label>
+                    <input type="password" id="api-key-input" placeholder="请输入API Key">
+                    <p class="form-hint">获取地址: <a href="https://platform.moonshot.cn/" target="_blank">https://platform.moonshot.cn/</a></p>
+                </div>
+                <div class="form-group">
+                    <label>AI模型</label>
+                    <select id="model-select">
+                        <option value="moonshot-v1-8k">moonshot-v1-8k</option>
+                        <option value="moonshot-v1-32k">moonshot-v1-32k</option>
+                        <option value="moonshot-v1-128k">moonshot-v1-128k</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="btn-save-settings">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 加载状态 -->
+    <div class="loading-overlay" id="loading-overlay" hidden>
+        <div class="loading-spinner"></div>
+        <p class="loading-text">AI正在创作中...</p>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

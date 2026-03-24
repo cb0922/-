@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Crawler Visualization Report</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header-meta {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        /* 统计卡片 */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            padding: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .stat-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .stat-card.success { border-left-color: var(--success); }
+        .stat-card.warning { border-left-color: var(--warning); }
+        .stat-card.danger { border-left-color: var(--danger); }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        /* 搜索栏 */
+        .search-container {
+            padding: 0 1.5rem 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        /* 内容区域 */
+        .content {
+            padding: 0 1.5rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* 网站卡片 */
+        .site-card {
+            background: var(--card);
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .site-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .site-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        
+        .site-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+        
+        .site-url {
+            color: var(--primary);
+            font-size: 0.85rem;
+            word-break: break-all;
+            text-decoration: none;
+        }
+        
+        .site-url:hover {
+            text-decoration: underline;
+        }
+        
+        .site-status {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+        
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+        
+        .site-body {
+            padding: 1.5rem;
+        }
+        
+        /* 摘要区域 */
+        .summary {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-left: 4px solid var(--primary);
+            padding: 1rem 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+        }
+        
+        .summary-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .summary-text {
+            color: var(--text);
+            line-height: 1.8;
+        }
+        
+        /* 元数据网格 */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .meta-item {
+            background: var(--bg);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+        }
+        
+        .meta-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .meta-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        /* 内容区域 */
+        .content-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .section-content {
+            background: var(--bg);
+            padding: 1rem;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+        
+        .section-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .section-content::-webkit-scrollbar-track {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        .section-content::-webkit-scrollbar-thumb {
+            background: var(--secondary);
+            border-radius: 4px;
+        }
+        
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tag.secondary {
+            background: var(--secondary);
+        }
+        
+        /* 图片网格 */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 0.75rem;
+        }
+        
+        .image-item {
+            aspect-ratio: 16/9;
+            background: var(--bg);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-light);
+            font-size: 0.8rem;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-light);
+        }
+        
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .site-header {
+                flex-direction: column;
+            }
+            
+            .meta-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        /* 折叠/展开 */
+        .collapsible {
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .collapsible::after {
+            content: '▼';
+            margin-left: 0.5rem;
+            transition: transform 0.2s;
+        }
+        
+        .collapsible.collapsed::after {
+            transform: rotate(-90deg);
+        }
+        
+        .collapsible-content {
+            transition: max-height 0.3s ease-out;
+        }
+        
+        .collapsible-content.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+
+    <header class="header">
+        <h1>Web Crawler Visualization Report</h1>
+        <div class="header-meta">
+            生成时间: 2026年03月20日 11:37:47 | 
+            共爬取 3 个网页
+        </div>
+    </header>
+
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-value">3</div>
+            <div class="stat-label">爬取网页数</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value">3</div>
+            <div class="stat-label">成功</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value">0</div>
+            <div class="stat-label">失败</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">44</div>
+            <div class="stat-label">链接总数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">30</div>
+            <div class="stat-label">图片总数</div>
+        </div>
+    </div>
+
+
+    <div class="search-container">
+        <input type="text" class="search-box" placeholder="搜索标题、URL或内容..." id="searchInput">
+    </div>
+
+<main class="content">
+
+    <article class="site-card" data-search=""语文报杯"全国语文微课大赛 https://wkds.zhyww.cn/ "语文报杯"全国语文微课大赛
+报名参赛
+获奖查询
+往届大赛
+获奖作品
+“语文报杯”全国语文微课大赛是语文报社为深入贯彻落实习近平总书记重要讲话精神，围绕“培养什么人、怎样培养人、为谁培养人”这个根本问题，持续挖掘和开发语文微课的教育信息化功能，落实立德树人根本任务，不断完善和提炼铸魂育人的教育生态体系而倾力打造的新时代大语文教育综合赛事。
+本赛事由语文报社发起，已成功举办八届。大赛组委会定于202">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">"语文报杯"全国语文微课大赛</h2>
+                <a href="https://wkds.zhyww.cn/" target="_blank" class="site-url">wkds.zhyww.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个教育赛事平台，标题为《"语文报杯"全国语文微课大赛》。页面内容较为丰富，约 1437 字符。页面包含 11 个链接, 28 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">11</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">28</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">1437 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">语文报杯</span><span class="tag">全国语文微课</span><span class="tag">日至</span><span class="tag">格式</span><span class="tag">分钟</span><span class="tag">大赛</span><span class="tag">获奖查询</span><span class="tag">关于组织参加</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">"语文报杯"全国语文微课大赛
+报名参赛
+获奖查询
+往届大赛
+获奖作品
+“语文报杯”全国语文微课大赛是语文报社为深入贯彻落实习近平总书记重要讲话精神，围绕“培养什么人、怎样培养人、为谁培养人”这个根本问题，持续挖掘和开发语文微课的教育信息化功能，落实立德树人根本任务，不断完善和提炼铸魂育人的教育生态体系而倾力打造的新时代大语文教育综合赛事。
+本赛事由语文报社发起，已成功举办八届。大赛组委会定于2025年6月1日～2026年5月31日举办第九届“语文报杯”全国语文微课大赛。
+详细>>
+关于组织参加第九届“语文报杯”全国语文微课大赛的通知（PDF）
+关于组织参加第八届“语文报杯”全国语文微课大赛的通知（PDF）
+经过七届微课大赛的历练，新一批优秀青年教师在微课大赛中成长起来，崭露头角，他们带着自己的作品，带着对多元课堂教学的执着探索和实践，来到课堂大赛的现场，与全国各省的实力选手同台竞技。
+适应时代发展，推进信息技术，提升教学技能，奖掖教坛新秀。
+转型 发展 传承 创新
+主办单位：
+语文报社
+组织管理：
+“语文报杯”全国语文微课大赛组委会
+活动支持：
+语文网　　　　《语文教学通讯》编辑部　　...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="教育部教育技术与资源发展中心(中央电化教育馆) https://www.ncet.edu.cn/zhuzhan/sytztg/20250430/6449.html 教育部教育技术与资源发展中心(中央电化教育馆)
+首页
+中心概况
+中心简介
+中心章程
+中心领导
+内设机构
+所属企业
+联系我们
+党群工作
+党建动态
+支部建设
+青年风采
+业务工作
+数字教育
+资源开发
+项目活动
+标准建设
+检测服务
+实验教学
+图书阅读
+教师发展
+行业战线
+省市信息
+国际交流
+主办刊物
+中国电化教育
+教育与装备研究
+智慧教育
+首页
+学习专栏
+重要新闻
+通知公告
+工作动态
+首页
+>
+通知公告
+">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">教育部教育技术与资源发展中心(中央电化教育馆)</h2>
+                <a href="https://www.ncet.edu.cn/zhuzhan/sytztg/20250430/6449.html" target="_blank" class="site-url">www.ncet.edu.cn</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个教育部官方网站，标题为《教育部教育技术与资源发展中心(中央电化教育馆)》。页面内容较为丰富，约 1710 字符。页面包含 33 个链接, 2 张图片。主要内容涉及：教育赛事、教学资源、教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">33</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">2</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">1710 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span class="tag">首页</span><span class="tag">国家中小学智</span><span class="tag">教育部教育技</span><span class="tag">术与资源发展</span><span class="tag">中心</span><span class="tag">中央电化教育</span><span class="tag">通知公告</span><span class="tag">经验</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">教育部教育技术与资源发展中心(中央电化教育馆)
+首页
+中心概况
+中心简介
+中心章程
+中心领导
+内设机构
+所属企业
+联系我们
+党群工作
+党建动态
+支部建设
+青年风采
+业务工作
+数字教育
+资源开发
+项目活动
+标准建设
+检测服务
+实验教学
+图书阅读
+教师发展
+行业战线
+省市信息
+国际交流
+主办刊物
+中国电化教育
+教育与装备研究
+智慧教育
+首页
+学习专栏
+重要新闻
+通知公告
+工作动态
+首页
+>
+通知公告
+国家中小学智慧教育平台“专题教育资源”应用案例
+火热征集！
+时间：2025-04-30
+来源：资源中心
+征稿启示
+立德树人，德育为先。以德育资源为代表的专题教育资源是国家中小学智慧教育平台的重要组成部分，这些资源的广泛应用体现了国家教育数字化转型的全面性和深刻性。自4月9日发布“征稿啦!国家中小学智慧教育平台应用案例征集火热开启”文章以来，各地积极支持、纷纷投稿，目前各教育部门、学校和教师已经报送了大量丰富案例。为进一步深度挖掘平台
+德育、家庭教育、民族教育
+等专题教育资源应用的特色经验、创新做法，现特别就专题教育资源应用案例进行征集。
+被选中的优质案例，我们将择期组织专家实地指导，优先推荐到...</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="企鹅教师助手 https://aiteach.qq.com/jsb?micro-app-jingshibei=%2fhome 企鹅教师助手">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">企鹅教师助手</h2>
+                <a href="https://aiteach.qq.com/jsb?micro-app-jingshibei=%2Fhome" target="_blank" class="site-url">aiteach.qq.com</a>
+            </div>
+            <span class="site-status status-success">✓ 成功</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">这是一个腾讯教育平台，标题为《企鹅教师助手》。页面内容较少，可能是动态加载的单页应用。主要内容涉及：教师培训。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">6 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">200</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">企鹅教师助手</div>
+            </div>
+        </div>
+    </article>
+
+</main>
+
+    <footer class="footer">
+        <p>由 Web Crawler Tool 自动生成 | 2026-03-20 11:37</p>
+    </footer>
+    
+    <script>
+        // 搜索功能
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('.site-card');
+            
+            cards.forEach(card => {
+                const searchData = card.getAttribute('data-search');
+                if (searchData.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+        
+        // 折叠/展开功能
+        function toggleContent(element) {
+            element.classList.toggle('collapsed');
+            const content = element.nextElementSibling;
+            content.classList.toggle('hidden');
+        }
+    </script>
+</body>
+</html>

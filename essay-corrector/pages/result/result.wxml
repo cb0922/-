@@ -1,0 +1,146 @@
+<!-- 批改结果页 -->
+<view class="container" wx:if="{{result}}">
+  <!-- 综合评分 -->
+  <view class="card score-card">
+    <view class="section-title">综合评分</view>
+    <view class="score-main">
+      <view class="score-circle" style="background: conic-gradient({{scoreColor}} {{result.totalScore * 3.6}}deg, #f0f0f0 0deg);">
+        <view class="score-inner">
+          <view class="score-number" style="color: {{scoreColor}};">{{result.totalScore}}</view>
+          <view class="score-label">总分100</view>
+        </view>
+      </view>
+      <view class="score-level">{{result.level}}</view>
+    </view>
+    
+    <!-- 分项得分 -->
+    <view class="dimension-scores">
+      <view class="dimension-item" wx:for="{{result.dimensions}}" wx:key="name">
+        <view class="dimension-name">{{item.name}}</view>
+        <view class="dimension-bar">
+          <view class="dimension-fill" style="width: {{item.score}}%; background: {{item.color}};"></view>
+        </view>
+        <view class="dimension-score">{{item.score}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 总体评价 -->
+  <view class="card">
+    <view class="section-title">总体评价</view>
+    <view class="evaluation-text">{{result.overallEvaluation}}</view>
+  </view>
+
+  <!-- 错别字和语病 -->
+  <view class="card" wx:if="{{result.errors && result.errors.length > 0}}">
+    <view class="section-title">
+      错别字与语病
+      <text class="error-count">共 {{result.errors.length}} 处</text>
+    </view>
+    <view class="error-list">
+      <view class="error-item" wx:for="{{result.errors}}" wx:key="index">
+        <view class="error-type tag {{item.type === 'spelling' ? 'tag-danger' : 'tag-warning'}}">
+          {{item.type === 'spelling' ? '错别字' : '语病'}}
+        </view>
+        <view class="error-content">
+          <view class="error-original">原文：{{item.original}}</view>
+          <view class="error-suggestion">建议：{{item.suggestion}}</view>
+          <view class="error-explanation" wx:if="{{item.explanation}}">说明：{{item.explanation}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 文章结构分析 -->
+  <view class="card" wx:if="{{result.structure}}">
+    <view class="section-title">结构分析</view>
+    <view class="structure-content">
+      <view class="structure-evaluation">{{result.structure.evaluation}}</view>
+      <view class="structure-points" wx:if="{{result.structure.points}}">
+        <view class="point-item" wx:for="{{result.structure.points}}" wx:key="index">
+          <text class="point-dot">•</text>
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 内容分析 -->
+  <view class="card" wx:if="{{result.content}}">
+    <view class="section-title">内容分析</view>
+    <view class="content-analysis">
+      <view class="analysis-section">
+        <view class="analysis-label">主题立意</view>
+        <view class="analysis-text">{{result.content.theme}}</view>
+      </view>
+      <view class="analysis-section">
+        <view class="analysis-label">选材取材</view>
+        <view class="analysis-text">{{result.content.material}}</view>
+      </view>
+      <view class="analysis-section">
+        <view class="analysis-label">思想深度</view>
+        <view class="analysis-text">{{result.content.depth}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 语言表达 -->
+  <view class="card" wx:if="{{result.language}}">
+    <view class="section-title">语言表达</view>
+    <view class="language-analysis">
+      <view class="analysis-section">
+        <view class="analysis-label">文采修辞</view>
+        <view class="analysis-text">{{result.language.expression}}</view>
+      </view>
+      <view class="analysis-section">
+        <view class="analysis-label">句式运用</view>
+        <view class="analysis-text">{{result.language.sentence}}</view>
+      </view>
+      <view class="analysis-section">
+        <view class="analysis-label">词汇运用</view>
+        <view class="analysis-text">{{result.language.vocabulary}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 亮点 -->
+  <view class="card highlights-card" wx:if="{{result.highlights && result.highlights.length > 0}}">
+    <view class="section-title">✨ 文章亮点</view>
+    <view class="highlight-list">
+      <view class="highlight-item" wx:for="{{result.highlights}}" wx:key="index">
+        <text class="highlight-icon">👍</text>
+        <text>{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 改进建议 -->
+  <view class="card suggestions-card" wx:if="{{result.suggestions && result.suggestions.length > 0}}">
+    <view class="section-title">💡 改进建议</view>
+    <view class="suggestion-list">
+      <view class="suggestion-item" wx:for="{{result.suggestions}}" wx:key="index">
+        <text class="suggestion-number">{{index + 1}}</text>
+        <text class="suggestion-text">{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 参考范文 -->
+  <view class="card" wx:if="{{result.example}}">
+    <view class="section-title">参考修改</view>
+    <view class="example-text">{{result.example}}</view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="action-buttons">
+    <button class="btn-secondary" bindtap="goBack">返回修改</button>
+    <button class="btn-primary" bindtap="newEssay">批改新作文</button>
+  </view>
+</view>
+
+<!-- 无数据提示 -->
+<view class="empty-state" wx:else>
+  <view class="empty-icon">📝</view>
+  <view class="empty-text">暂无批改结果</view>
+  <button class="btn-primary" bindtap="newEssay">去提交作文</button>
+</view>
