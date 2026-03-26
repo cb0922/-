@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>批改详情 - AI作文批改工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f0f5ff 0%, #f8fafc 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            color: #334155;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .header h1 {
+            font-size: 24px;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+        .meta {
+            color: #64748b;
+            font-size: 14px;
+        }
+        .score-card {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 40px rgba(37, 99, 235, 0.3);
+        }
+        .score-number {
+            font-size: 72px;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        .score-level {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .score-desc {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .dimension-item {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        .dimension-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .dimension-name {
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .dimension-score {
+            color: #2563eb;
+            font-weight: 700;
+        }
+        .dimension-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        .dimension-fill {
+            height: 100%;
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+        .dimension-comment {
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.5;
+        }
+        .dimension-details {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 13px;
+            color: #64748b;
+        }
+        .dimension-details .good {
+            color: #10b981;
+            font-weight: 500;
+        }
+        .dimension-details .suggest {
+            color: #f59e0b;
+            font-weight: 500;
+        }
+        .error-item {
+            padding: 12px;
+            background: #fef3c7;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 3px solid #f59e0b;
+        }
+        .error-location {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+        .error-original {
+            text-decoration: line-through;
+            color: #ef4444;
+            font-size: 13px;
+        }
+        .error-suggestion {
+            color: #10b981;
+            font-weight: 500;
+            font-size: 14px;
+            margin: 4px 0;
+        }
+        .error-explanation {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .justification-box {
+            background: #eff6ff;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+            padding: 16px;
+        }
+        .justification-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #3b82f6;
+            margin-bottom: 8px;
+        }
+        .justification-text {
+            font-size: 13px;
+            color: #1e40af;
+            line-height: 1.6;
+        }
+        .list-item {
+            padding: 8px 0;
+            padding-left: 20px;
+            position: relative;
+            line-height: 1.6;
+        }
+        .list-item::before {
+            position: absolute;
+            left: 0;
+        }
+        .list-item.good::before { content: '✓ '; color: #10b981; }
+        .list-item.suggest::before { content: '△ '; color: #f59e0b; }
+        .polished-content {
+            background: #f0fdf4;
+            padding: 16px;
+            border-radius: 8px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            font-size: 14px;
+        }
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #94a3b8;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .btn:hover { background: #2563eb; }
+        .btn-print {
+            background: #64748b;
+        }
+        .btn-print:hover { background: #475569; }
+        .actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 24px;
+        }
+        @media print {
+            body { background: white; padding: 20px; }
+            .score-card { box-shadow: none; border: 2px solid #3b82f6; }
+            .actions { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="content">
+        <div class="empty">
+            <p>加载中...</p>
+        </div>
+    </div>
+
+    <script>
+        // 从 URL 参数获取 ID
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id');
+        
+        if (!id) {
+            document.getElementById('content').innerHTML = '<div class="empty"><p>无效的链接</p></div>';
+        } else {
+            // 从 localStorage 获取数据
+            const history = JSON.parse(localStorage.getItem('essay_history_v3') || '[]');
+            const item = history.find(h => h.id === id);
+            
+            if (!item) {
+                document.getElementById('content').innerHTML = '<div class="empty"><p>未找到该记录</p></div>';
+            } else {
+                renderDetail(item);
+            }
+        }
+        
+        function renderDetail(item) {
+            const result = item.result || {};
+            const dimensions = result.dimensions || {};
+            const dimNames = { content: '内容', structure: '结构', language: '语言', writing: '书写' };
+            
+            // 构建维度 HTML
+            let dimensionsHtml = '';
+            if (Object.keys(dimensions).length > 0) {
+                dimensionsHtml = Object.entries(dimensions).map(([key, data]) => {
+                    const percent = ((data.score || 0) / (data.max_score || 25)) * 100;
+                    const keyFindings = data.key_findings || [];
+                    const improvements = data.improvement_suggestions || [];
+                    return `
+                        <div class="dimension-item">
+                            <div class="dimension-header">
+                                <span class="dimension-name">${dimNames[key] || key}</span>
+                                <span class="dimension-score">${data.score || 0}/${data.max_score || 25}分</span>
+                            </div>
+                            <div class="dimension-bar">
+                                <div class="dimension-fill" style="width: ${percent}%"></div>
+                            </div>
+                            <div class="dimension-comment">${data.comment || ''}</div>
+                            ${(keyFindings.length || improvements.length) ? `
+                                <div class="dimension-details">
+                                    ${keyFindings.length ? `<div><span class="good">✓ 优点：</span>${keyFindings.join('；')}</div>` : ''}
+                                    ${improvements.length ? `<div style="margin-top:4px"><span class="suggest">△ 建议：</span>${improvements.join('；')}</div>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            // 详细错误
+            const errors = result.detailed_errors || [];
+            let errorsHtml = '';
+            if (errors.length > 0) {
+                errorsHtml = `
+                    <div class="section">
+                        <div class="section-title">📝 详细错误</div>
+                        ${errors.map(err => `
+                            <div class="error-item">
+                                <div class="error-location">${err.location || ''} · ${err.type || '错误'}</div>
+                                <div class="error-original">${err.original}</div>
+                                <div class="error-suggestion">→ ${err.suggestion}</div>
+                                <div class="error-explanation">💡 ${err.explanation}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            // 评分依据
+            let justificationHtml = '';
+            if (result.score_justification) {
+                justificationHtml = `
+                    <div class="justification-box" style="margin-top: 12px;">
+                        <div class="justification-title">💡 评分依据</div>
+                        <div class="justification-text">${result.score_justification}</div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('content').innerHTML = `
+                <div class="header">
+                    <h1>${item.title || '无标题'}</h1>
+                    <div class="meta">${item.grade} · ${item.type} · ${item.wordCount}字 · ${new Date(item.timestamp).toLocaleString()}</div>
+                </div>
+                
+                <div class="score-card">
+                    <div class="score-number">${result.total_score || 0}</div>
+                    <div class="score-level">${result.level || ''}</div>
+                    ${result.level_description ? `<div class="score-desc">${result.level_description}</div>` : ''}
+                </div>
+                
+                ${dimensionsHtml ? `
+                    <div class="section">
+                        <div class="section-title">📊 分项得分</div>
+                        ${dimensionsHtml}
+                    </div>
+                ` : ''}
+                
+                <div class="section">
+                    <div class="section-title">💬 总体评价</div>
+                    <p style="line-height: 1.8;">${result.overall_comment || ''}</p>
+                    ${justificationHtml}
+                </div>
+                
+                ${result.highlights?.length ? `
+                    <div class="section">
+                        <div class="section-title">✨ 文章亮点</div>
+                        ${result.highlights.map(h => `<div class="list-item good">${h}</div>`).join('')}
+                    </div>
+                ` : ''}
+                
+                ${errorsHtml}
+                
+                ${result.suggestions?.length ? `
+                    <div class="section">
+                        <div class="section-title">💡 改进建议</div>
+                        ${result.suggestions.map(s => `<div class="list-item suggest">${s}</div>`).join('')}
+                    </div>
+                ` : ''}
+                
+                ${result.reference_improvements?.polished_version ? `
+                    <div class="section">
+                        <div class="section-title">✍️ 润色版本</div>
+                        <div class="polished-content">${result.reference_improvements.polished_version}</div>
+                    </div>
+                ` : ''}
+                
+                <div class="actions">
+                    <button class="btn btn-print" onclick="window.print()">🖨️ 打印</button>
+                    <a href="index.html" class="btn">← 返回首页</a>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

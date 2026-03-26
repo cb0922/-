@@ -73,6 +73,25 @@ body {
     }
 }
 
+@media (max-width: 768px) {
+    .container {
+        padding: 12px;
+    }
+    
+    .header {
+        padding: 20px 0;
+    }
+    
+    .header h1 {
+        font-size: 1.5rem;
+    }
+    
+    .header h1 small {
+        display: block;
+        margin-top: 4px;
+    }
+}
+
 /* 卡片 */
 .card {
     background: var(--bg-white);
@@ -300,6 +319,42 @@ body {
     background: var(--border-color);
 }
 
+.btn-outline {
+    padding: 8px 16px;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.3s;
+}
+
+.btn-outline:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.btn-danger {
+    padding: 8px 16px;
+    background: var(--danger-color);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.3s;
+}
+
+.btn-danger:hover {
+    background: #c9302c;
+}
+
 .btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -376,24 +431,57 @@ body {
     color: var(--primary-color);
 }
 
+.score-info {
+    margin-top: 12px;
+}
+
+.score-desc {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+/* 总体评价 */
+.overall-comment {
+    margin-bottom: 24px;
+    line-height: 1.8;
+}
+
+/* 小节标题 */
+.section-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 24px 0 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 润色部分 */
+.polished-section {
+    margin-top: 24px;
+}
+
 /* 分项得分 */
 .dimension-scores {
     margin-bottom: 24px;
 }
 
-.dimension-item {
+/* 旧版横向布局 */
+.dimension-item:not([style*="background"]) {
     display: flex;
     align-items: center;
     margin-bottom: 16px;
 }
 
-.dimension-name {
+.dimension-item:not([style*="background"]) .dimension-name {
     width: 60px;
     font-size: 0.9rem;
     color: var(--text-secondary);
 }
 
-.dimension-bar {
+.dimension-item:not([style*="background"]) .dimension-bar {
     flex: 1;
     height: 10px;
     background: #f0f0f0;
@@ -402,17 +490,62 @@ body {
     margin: 0 12px;
 }
 
+.dimension-item:not([style*="background"]) .dimension-score {
+    width: 40px;
+    text-align: right;
+    font-weight: 600;
+}
+
+/* V2版本卡片布局 */
+.dimension-item[style*="background"] {
+    display: block !important;
+}
+
+.dimension-item[style*="background"] .dimension-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.dimension-item[style*="background"] .dimension-name {
+    font-weight: 600;
+    color: #1e293b;
+    width: auto;
+}
+
+.dimension-item[style*="background"] .dimension-score {
+    width: auto;
+    text-align: right;
+    font-weight: 700;
+}
+
+.dimension-item[style*="background"] .dimension-bar {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 0 0 8px 0;
+}
+
+.dimension-item[style*="background"] .dimension-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+}
+
+.dimension-item[style*="background"] .dimension-comment {
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.5;
+}
+
+/* 通用 */
 .dimension-fill {
     height: 100%;
     background: var(--primary-color);
     border-radius: 5px;
     transition: width 0.5s ease;
-}
-
-.dimension-score {
-    width: 40px;
-    text-align: right;
-    font-weight: 600;
 }
 
 /* 评价区 */
@@ -503,6 +636,11 @@ body {
 .loading-state {
     text-align: center;
     padding: 100px 40px;
+}
+
+.loading {
+    text-align: center;
+    padding: 60px 40px;
 }
 
 .spinner {
@@ -601,6 +739,29 @@ body {
 
 .form-hint a:hover {
     text-decoration: underline;
+}
+
+/* 横向表单行 */
+.form-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.form-row .form-group {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+    .form-row {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .form-row .form-group {
+        margin-bottom: 0;
+    }
 }
 
 /* 页脚 */
