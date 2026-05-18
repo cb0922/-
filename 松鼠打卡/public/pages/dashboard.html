@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>行为习惯统计 - 松鼠打卡</title>
+    <script>
+    // Clear corrupted cached data from previous encoding issues
+    if (localStorage.getItem('app_cache_version') !== '2') {
+        localStorage.clear();
+        localStorage.setItem('app_cache_version', '2');
+    }
+</script>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+        }
+        
+        /* 主内容区域 */
+        .main-wrapper {
+            margin-left: 220px;
+            min-height: 100vh;
+        }
+        
+        /* 蓝色头部 */
+        .header {
+            background: #2563eb;
+            padding: 20px 40px;
+            color: white;
+            margin-left: 0;
+            margin-right: 0;
+        }
+        .header::before, .header::after {
+            pointer-events: none;
+        }
+        
+        .header-content {
+            max-width: 100%;
+            margin: 0;
+        }
+        
+        .header-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .header-text {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .back-btn {
+            width: 32px;
+            height: 32px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .header-title {
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .header-subtitle {
+            font-size: 14px;
+            color: rgba(255,255,255,0.8);
+            margin-left: 0;
+        }
+        
+        /* 统计卡片 */
+        .stats-container {
+            max-width: 100%;
+            margin: 0;
+            padding: 20px 40px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 3px solid;
+        }
+        
+        .stat-card.blue {
+            border-bottom-color: #3b82f6;
+        }
+        
+        .stat-card.green {
+            border-bottom-color: #22c55e;
+        }
+        
+        .stat-card.purple {
+            border-bottom-color: #a855f7;
+        }
+        
+        .stat-card.orange {
+            border-bottom-color: #f97316;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+        }
+        
+        .stat-card.blue .stat-value {
+            color: #3b82f6;
+        }
+        
+        .stat-card.green .stat-value {
+            color: #22c55e;
+        }
+        
+        .stat-card.purple .stat-value {
+            color: #a855f7;
+        }
+        
+        .stat-card.orange .stat-value {
+            color: #f97316;
+        }
+        
+        /* 时间筛选标签 */
+        .filter-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-tab {
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            background: white;
+            color: #374151;
+            transition: all 0.2s;
+        }
+        
+        .filter-tab:hover {
+            background: #f3f4f6;
+        }
+        
+        .filter-tab.active {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        /* 内容区 */
+        .content-area {
+            background: white;
+            border-radius: 12px;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+        
+        .empty-state {
+            text-align: center;
+        }
+        
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            background: #dbeafe;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+        
+        .empty-icon svg {
+            width: 40px;
+            height: 40px;
+            color: #3b82f6;
+        }
+        
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 8px;
+        }
+        
+        .empty-desc {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 24px;
+        }
+        
+        .btn-primary {
+            padding: 12px 24px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+        
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+        
+        /* 数据列表 */
+        .data-list {
+            width: 100%;
+        }
+        
+        .data-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        
+        .data-date {
+            width: 100px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+        
+        .data-habit {
+            flex: 1;
+            font-size: 14px;
+            color: #1f2937;
+        }
+        
+        .data-points {
+            font-size: 14px;
+            font-weight: 600;
+            color: #22c55e;
+        }
+        
+        .data-points.negative {
+            color: #ef4444;
+        }
+        
+        /* 响应式 */
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-wrapper {
+                margin-left: 0;
+            }
+            
+            .sidebar {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+            
+            .stat-value {
+                font-size: 24px;
+            }
+            
+            .header {
+                padding: 16px;
+            }
+            
+            .stats-container {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 32px; height: 32px;">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                    <path d="M2 17l10 5 10-5"></path>
+                    <path d="M2 12l10 5 10-5"></path>
+                </svg>
+                <span>松鼠打卡</span>
+            </div>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">主要功能</div>
+                <div class="nav-item" data-page="dashboard" onclick="navigateTo('dashboard')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    <span>首页概览</span>
+                </div>
+                <div class="nav-item" data-page="study" onclick="navigateTo('study')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                    </svg>
+                    <span>学习计划</span>
+                </div>
+                <div class="nav-item" data-page="habit" onclick="navigateTo('habit')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    <span>行为习惯</span>
+                </div>
+                <div class="nav-item active" data-page="stats" onclick="navigateTo('stats')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    <span>数据统计</span>
+                </div>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-section-title">更多功能</div>
+                <div class="nav-item" data-page="pet" onclick="navigateTo('pet')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                        <path d="M12 2c.5 0 1 .2 1.4.6.4.4.6.9.6 1.4 0 .5-.2 1-.6 1.4-.4.4-.9.6-1.4.6-.5 0-1-.2-1.4-.6-.4-.4-.6-.9-.6-1.4 0-.5.2-1 .6-1.4.4-.4.9-.6 1.4-.6z"></path>
+                        <path d="M8 9c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v9c0 1.1-.9 2-2 2h-4c-1.1 0-2-.9-2-2V9z"></path>
+                        <path d="M4 14c0-1.1.9-2 2-2"></path>
+                        <path d="M20 14c0-1.1-.9-2-2-2"></path>
+                    </svg>
+                    <span>电子宠物</span>
+                </div>
+                <div class="nav-item" data-page="logs" onclick="navigateTo('logs')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>使用日志</span>
+                </div>
+                <div class="nav-item" data-page="help" onclick="navigateTo('help')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>使用帮助</span>
+                </div>
+            </div>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <div class="user-menu-mini" onclick="toggleUserMenu()">
+                <div class="user-avatar-mini">用</div>
+                <div class="user-info-mini">
+                    <div class="user-name-mini">测试用户</div>
+                    <div class="user-role-mini">普通用户</div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 主内容区域 -->
+    <div class="main-wrapper">
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <div class="header-top">
+                    <button class="back-btn" onclick="window.location.href='/'">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </button>
+                    <div class="header-text">
+                        <h1 class="header-title">行为习惯统计</h1>
+                        <p class="header-subtitle">查看打卡数据和趋势分析</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 统计卡片 -->
+        <div class="stats-container">
+            <div class="stats-grid">
+                <div class="stat-card blue">
+                    <div class="stat-label">打卡次数</div>
+                    <div class="stat-value" id="checkinCount">0</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-label">累计积分</div>
+                    <div class="stat-value" id="totalPoints">0</div>
+                </div>
+                <div class="stat-card purple">
+                    <div class="stat-label">习惯数量</div>
+                    <div class="stat-value" id="habitCount">0</div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-label">平均积分</div>
+                    <div class="stat-value" id="avgPoints">0</div>
+                </div>
+            </div>
+
+            <!-- 时间筛选 -->
+            <div class="filter-tabs">
+                <button class="filter-tab active" data-range="week" onclick="switchTab('week')">本周</button>
+                <button class="filter-tab" data-range="month" onclick="switchTab('month')">本月</button>
+                <button class="filter-tab" data-range="history" onclick="switchTab('history')">历史记录</button>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="content-area" id="contentArea">
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                            <polyline points="17 6 23 6 23 12"></polyline>
+                        </svg>
+                    </div>
+                    <div class="empty-title">暂无打卡记录</div>
+                    <div class="empty-desc">开始打卡行为习惯，查看统计数据吧！</div>
+                    <button class="btn-primary" onclick="window.location.href='/'">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        去打卡
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        // 自动登录
+        if (!localStorage.getItem('token')) {
+            localStorage.setItem('token', 'test-token');
+            localStorage.setItem('user', JSON.stringify({id: 1, username: 'testuser'}));
+        }
+
+        let currentRange = 'week';
+        let checkinsData = [];
+        let habitsData = [];
+
+        // 侧边栏导航功能
+        function navigateTo(page) {
+            // 更新导航项激活状态
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.page === page) {
+                    item.classList.add('active');
+                }
+            });
+            
+            // 页面跳转逻辑
+            switch(page) {
+                case 'dashboard':
+                    window.location.href = '/';
+                    break;
+                case 'study':
+                    window.location.href = '/#study';
+                    break;
+                case 'habit':
+                    window.location.href = '/#habit';
+                    break;
+                case 'stats':
+                    // 当前页面，无需跳转
+                    break;
+                case 'pet':
+                    window.location.href = '/#pet';
+                    break;
+                case 'logs':
+                    window.location.href = '/logs';
+                    break;
+                case 'help':
+                    window.location.href = '/#help';
+                    break;
+            }
+        }
+
+        // 切换用户菜单
+        function toggleUserMenu() {
+            showToast('用户菜单功能开发中...', 'info');
+        }
+
+        // 显示提示
+        function showToast(message, type = 'info') {
+            // 创建提示元素
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: ${type === 'error' ? '#ef4444' : '#3b82f6'};
+                color: white;
+                padding: 12px 24px;
+                border-radius: 8px;
+                font-size: 14px;
+                z-index: 10000;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                animation: fadeIn 0.3s ease;
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            // 2秒后移除
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2000);
+        }
+
+        // 切换标签
+        function switchTab(range) {
+            currentRange = range;
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector(`[data-range="${range}"]`).classList.add('active');
+            loadData();
+        }
+
+        // 加载数据
+        async function loadData() {
+            try {
+                // 加载习惯列表
+                const habitsRes = await API.habits.getList({status: 'active'});
+                habitsData = habitsRes.data.list || [];
+                document.getElementById('habitCount').textContent = habitsData.length;
+
+                // 加载打卡记录
+                const checkinsRes = await API.checkins.getList({pageSize: 1000});
+                checkinsData = checkinsRes.data.list || [];
+
+                // 根据时间范围筛选
+                const filteredData = filterByRange(checkinsData, currentRange);
+
+                // 更新统计
+                updateStats(filteredData);
+
+                // 渲染列表
+                renderList(filteredData);
+
+            } catch (error) {
+                console.error('加载数据失败:', error);
+            }
+        }
+
+        // 根据时间范围筛选
+        function filterByRange(data, range) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            return data.filter(item => {
+                const itemDate = new Date(item.checkin_date);
+                
+                if (range === 'week') {
+                    // 本周（周一到周日）
+                    const dayOfWeek = today.getDay() || 7;
+                    const monday = new Date(today);
+                    monday.setDate(today.getDate() - dayOfWeek + 1);
+                    return itemDate >= monday;
+                } else if (range === 'month') {
+                    // 本月
+                    return itemDate.getMonth() === today.getMonth() && 
+                           itemDate.getFullYear() === today.getFullYear();
+                } else {
+                    // 历史记录（全部）
+                    return true;
+                }
+            });
+        }
+
+        // 更新统计数据
+        function updateStats(data) {
+            // 打卡次数
+            document.getElementById('checkinCount').textContent = data.length;
+            
+            // 累计积分
+            const totalPoints = data.reduce((sum, item) => sum + (item.points_earned || 0), 0);
+            document.getElementById('totalPoints').textContent = totalPoints;
+            
+            // 平均积分
+            const avgPoints = data.length > 0 ? Math.round(totalPoints / data.length) : 0;
+            document.getElementById('avgPoints').textContent = avgPoints;
+        }
+
+        // 渲染列表
+        function renderList(data) {
+            const container = document.getElementById('contentArea');
+            
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                                <polyline points="17 6 23 6 23 12"></polyline>
+                            </svg>
+                        </div>
+                        <div class="empty-title">暂无打卡记录</div>
+                        <div class="empty-desc">开始打卡行为习惯，查看统计数据吧！</div>
+                        <button class="btn-primary" onclick="window.location.href='/'">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            去打卡
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            // 按日期分组
+            const grouped = {};
+            data.forEach(item => {
+                if (!grouped[item.checkin_date]) {
+                    grouped[item.checkin_date] = [];
+                }
+                grouped[item.checkin_date].push(item);
+            });
+
+            // 渲染列表
+            let html = '<div class="data-list">';
+            Object.keys(grouped).sort().reverse().forEach(date => {
+                grouped[date].forEach(item => {
+                    const habit = habitsData.find(h => h.id === item.habit_id) || {};
+                    const pointsClass = (item.points_earned || 0) < 0 ? 'data-points negative' : 'data-points';
+                    const pointsPrefix = (item.points_earned || 0) > 0 ? '+' : '';
+                    
+                    html += `
+                        <div class="data-item">
+                            <div class="data-date">${date}</div>
+                            <div class="data-habit">${item.habit_name || habit.name || '未知习惯'}</div>
+                            <div class="${pointsClass}">${pointsPrefix}${item.points_earned || 0}<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:1em;height:1em;display:inline-block;vertical-align:middle;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></div>
+                        </div>
+                    `;
+                });
+            });
+            html += '</div>';
+            
+            container.innerHTML = html;
+        }
+
+        // 添加CSS动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+                to { opacity: 1; transform: translateX(-50%) translateY(0); }
+            }
+            @keyframes fadeOut {
+                from { opacity: 1; transform: translateX(-50%) translateY(0); }
+                to { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // 初始化
+        loadData();
+    </script>
+</body>
+</html>

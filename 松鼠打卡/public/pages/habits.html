@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>行为习惯 - 松鼠打卡</title>
+
+    <script>
+
+    // Clear corrupted cached data from previous encoding issues
+
+    if (localStorage.getItem('app_cache_version') !== '2') {
+
+        localStorage.clear();
+
+        localStorage.setItem('app_cache_version', '2');
+
+    }
+
+</script>
+
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Segoe UI Emoji", "Noto Color Emoji", sans-serif; background: #f5f7fa; min-height: 100vh; }
+
+        .main-wrapper { margin-left: 220px; min-height: 100vh; }
+
+        .header { background: linear-gradient(135deg, #4A7BF7 0%, #6B8EF7 100%); padding: 20px 40px; color: white; }
+
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+
+        .header-left { display: flex; align-items: center; gap: 12px; }
+
+        .back-btn { width: 36px; height: 36px; background: rgba(255,255,255,0.2); border: none; border-radius: 50%; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        .header-title { font-size: 22px; font-weight: 600; }
+
+        .btn-add { padding: 8px 16px; background: white; color: #4A7BF7; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+
+        .content { padding: 24px 40px; }
+
+        .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; }
+
+        .filter-btn { padding: 8px 16px; border: 1px solid #e5e7eb; background: white; border-radius: 20px; font-size: 14px; cursor: pointer; }
+
+        .filter-btn.active { background: #4A7BF7; color: white; border-color: #4A7BF7; }
+
+        .habits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+
+        .habit-card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); transition: transform 0.2s; }
+
+        .habit-card:hover { transform: translateY(-2px); }
+
+        .habit-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+
+        .habit-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 22px; }
+
+        .habit-title { flex: 1; }
+
+        .habit-name { font-size: 16px; font-weight: 600; color: #1f2937; }
+
+        .habit-desc { font-size: 13px; color: #6b7280; }
+
+        .habit-meta { display: flex; gap: 12px; font-size: 13px; color: #6b7280; margin-bottom: 16px; }
+
+        .habit-meta span { display: flex; align-items: center; gap: 4px; }
+
+        .habit-actions { display: flex; gap: 8px; }
+
+        .btn-checkin { flex: 1; padding: 10px; background: linear-gradient(135deg, #4A7BF7, #6B8EF7); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+
+        .btn-checkin:disabled { background: #d1d5db; cursor: not-allowed; }
+
+        .btn-edit, .btn-delete { padding: 10px 12px; border: 1px solid #e5e7eb; background: white; border-radius: 8px; font-size: 13px; cursor: pointer; }
+
+        .btn-edit:hover { border-color: #4A7BF7; color: #4A7BF7; }
+
+        .btn-delete:hover { border-color: #ef4444; color: #ef4444; }
+
+        .empty-state { text-align: center; padding: 80px 20px; }
+
+        .empty-icon { font-size: 64px; margin-bottom: 16px; }
+
+        .empty-title { font-size: 18px; font-weight: 600; color: #374151; margin-bottom: 8px; }
+
+        .empty-desc { font-size: 14px; color: #6b7280; margin-bottom: 20px; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 2000; }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal { background: white; border-radius: 16px; width: 90%; max-width: 480px; max-height: 90vh; overflow: auto; }
+
+        .modal-header { padding: 20px; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; }
+
+        .modal-title { font-size: 18px; font-weight: 600; }
+
+        .modal-close { width: 32px; height: 32px; border: none; background: #f3f4f6; border-radius: 50%; cursor: pointer; }
+
+        .modal-body { padding: 20px; }
+
+        .form-group { margin-bottom: 16px; }
+
+        .form-label { display: block; font-size: 14px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+
+        .form-input, .form-select, .form-textarea { width: 100%; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 14px; }
+
+        .form-textarea { min-height: 80px; resize: vertical; }
+
+        .color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .color-option { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+
+        .color-option.active { border-color: #1f2937; }
+
+        .icon-picker { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+
+        .icon-option { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1px solid #e5e7eb; border-radius: 8px; cursor: pointer; }
+
+        .icon-option.active { border-color: #4A7BF7; background: #eef2ff; }
+
+        .modal-footer { padding: 16px 20px; border-top: 1px solid #f3f4f6; display: flex; justify-content: flex-end; gap: 10px; }
+
+        .btn-cancel { padding: 8px 16px; border: 1px solid #e5e7eb; background: white; border-radius: 8px; cursor: pointer; }
+
+        .btn-save { padding: 8px 20px; background: #4A7BF7; color: white; border: none; border-radius: 8px; cursor: pointer; }
+
+        .template-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+        .template-chip { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 8px; font-size: 13px; color: #374151; cursor: pointer; transition: all 0.15s; }
+
+        .template-chip:hover { background: #eef2ff; border-color: #c7d2fe; }
+
+        .template-chip.selected { background: #dbeafe; border-color: #4A7BF7; color: #1e40af; }
+
+        .template-chip svg { width: 16px; height: 16px; color: #4A7BF7; }
+
+        .batch-add-btn { margin-top: 10px; width: 100%; padding: 8px 12px; background: #4A7BF7; color: white; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; }
+
+        .batch-add-btn:disabled { background: #d1d5db; cursor: not-allowed; }
+
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-60px); background: #1f2937; color: white; padding: 12px 24px; border-radius: 8px; font-size: 14px; opacity: 0; transition: all 0.3s; z-index: 3000; }
+
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    </style>
+
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+
+            <div class="sidebar-logo">
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 32px; height: 32px;">
+
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+
+                    <path d="M2 17l10 5 10-5"></path>
+
+                    <path d="M2 12l10 5 10-5"></path>
+
+                </svg>
+
+                <span>松鼠打卡</span>
+
+            </div>
+
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-section">
+
+                <div class="nav-section-title">主要功能</div>
+
+                <div class="nav-item" data-page="dashboard" onclick="navigateTo('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>今日打卡</span></div>
+
+                <div class="nav-item" data-page="study" onclick="navigateTo('study')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path></svg><span>学习计划</span></div>
+
+                <div class="nav-item active" data-page="habit" onclick="navigateTo('habit')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg><span>行为习惯</span></div>
+
+                <div class="nav-item" data-page="stats" onclick="navigateTo('stats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>成长分析</span></div>
+
+            </div>
+
+            <div class="nav-section">
+
+                <div class="nav-section-title">更多功能</div>
+
+                <div class="nav-item" data-page="pet" onclick="navigateTo('pet')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M12 2c.5 0 1 .2 1.4.6.4.4.6.9.6 1.4 0 .5-.2 1-.6 1.4-.4.4-.9.6-1.4.6-.5 0-1-.2-1.4-.6-.4-.4-.6-.9-.6-1.4 0-.5.2-1 .6-1.4.4-.4.9-.6 1.4-.6z"></path><path d="M8 9c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v9c0 1.1-.9 2-2 2h-4c-1.1 0-2-.9-2-2V9z"></path><path d="M4 14c0-1.1.9-2 2-2"></path><path d="M20 14c0-1.1-.9-2-2-2"></path></svg><span>电子宠物</span></div>
+
+                <div class="nav-item" data-page="logs" onclick="navigateTo('logs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg><span>使用日志</span></div>
+
+                <div class="nav-item" data-page="help" onclick="navigateTo('help')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>使用帮助</span></div>
+
+            </div>
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <div class="user-menu-mini" onclick="toggleUserMenu()">
+
+                <div class="user-avatar-mini" id="miniAvatar">用</div>
+
+                <div class="user-info-mini">
+
+                    <div class="user-name-mini" id="miniName">加载中..</div>
+
+                    <div class="user-role-mini">普通用户</div>
+
+                </div>
+
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+
+
+    <div class="main-wrapper">
+
+        <div class="header">
+
+            <div class="header-content">
+
+                <div class="header-left">
+
+                    <button class="back-btn" onclick="window.location.href='/'">
+
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><polyline points="15 18 9 12 15 6"></polyline></svg>
+
+                    </button>
+
+                    <div class="header-title">行为习惯</div>
+
+                </div>
+
+                <button class="btn-add" onclick="openModal()">+ 添加习惯</button>
+
+            </div>
+
+        </div>
+
+        <div class="content">
+
+            <div class="filter-bar">
+
+                <button class="filter-btn active" data-filter="active" onclick="setFilter('active')">进行中</button>
+
+                <button class="filter-btn" data-filter="paused" onclick="setFilter('paused')">已暂停</button>
+
+                <button class="filter-btn" data-filter="all" onclick="setFilter('all')">全部</button>
+
+            </div>
+
+            <div class="habits-grid" id="habitsGrid"></div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="modal-overlay" id="habitModal">
+
+        <div class="modal">
+
+            <div class="modal-header">
+
+                <div class="modal-title" id="modalTitle">添加习惯</div>
+
+                <button class="modal-close" onclick="closeModal()"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="habitId">
+
+                <div class="form-group">
+
+                    <label class="form-label">习惯名称 *</label>
+
+                    <input type="text" class="form-input" id="habitName" placeholder="例如：早起、阅读">
+
+                </div>
+
+                <div class="form-group" id="templateGroup">
+
+                    <label class="form-label">快速模板</label>
+
+                    <div style="display:flex;gap:8px;margin-bottom:8px;">
+
+                        <button type="button" class="filter-btn active" onclick="switchTemplateTab('positive', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:middle;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>正向习惯</button>
+
+                        <button type="button" class="filter-btn" onclick="switchTemplateTab('negative', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:middle;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> 负向习惯</button>
+
+                    </div>
+
+                    <div class="template-grid" id="templateGrid"></div>
+
+                    <button type="button" class="batch-add-btn" id="batchAddBtn" onclick="batchAddTemplates()" disabled>批量添加选中模板</button>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label class="form-label">描述</label>
+
+                    <textarea class="form-textarea" id="habitDesc" placeholder="简单描述这个习惯"></textarea>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label class="form-label">图标</label>
+
+                    <div class="icon-picker" id="iconPicker"></div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label class="form-label">颜色</label>
+
+                    <div class="color-picker" id="colorPicker"></div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label class="form-label">重复类型</label>
+
+                    <select class="form-select" id="habitType">
+
+                        <option value="daily_once">每日一次</option>
+
+                        <option value="daily_multiple">每日多次</option>
+
+                        <option value="weekly">每周</option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label class="form-label">积分奖励</label>
+
+                    <input type="number" class="form-input" id="habitPoints" value="1" min="-10" max="10" oninput="updatePointsStyle(this)">
+
+                    <div id="negativeTag" style="margin-top:6px;font-size:12px;color:#EF4444;display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:middle;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> 减分习惯</div>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+
+                <button class="btn-save" onclick="saveHabit()">保存</button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="toast" id="toast"></div>
+
+
+
+    <script src="/js/api.js?v=6"></script>
+
+    <script>
+
+        const ICONS = ['star','book','sun','activity','moon','heart','check','target','award','trophy','bookmark','edit','file','calendar','clock','user','smile','lightbulb','eye','droplet','home','users'];
+
+        const COLORS = ['#4A7BF7','#22C55E','#F59E0B','#EF4444','#8B5CF6','#EC4899','#14B8A6','#6366F1','#84CC16','#F97316'];
+
+        let currentFilter = 'active';
+
+        let habits = [];
+
+        let selectedIcon = 'star';
+
+        let selectedColor = '#4A7BF7';
+
+        let selectedTemplates = new Set();
+
+
+
+        function navigateTo(page) {
+
+            const map = { dashboard: '/', study: '/study-plans', habit: '/#habit', stats: '/dashboard', pet: '/pet', logs: '/logs', help: '/help' };
+
+            if (map[page]) window.location.href = map[page];
+
+        }
+
+
+
+        function toggleUserMenu() {
+
+            if (confirm('确定要退出登录吗？')) {
+
+                API.utils.setToken(null); API.utils.setCurrentUser(null); window.location.href = '/login';
+
+            }
+
+        }
+
+
+
+        function showToast(msg) {
+
+            const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500);
+
+        }
+
+
+
+        function setFilter(f) {
+
+            currentFilter = f;
+
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+
+            renderHabits();
+
+        }
+
+
+
+        function initPickers() {
+
+            const ip = document.getElementById('iconPicker');
+
+            ip.innerHTML = ICONS.map(i => `<div class="icon-option ${i===selectedIcon?'active':''}" data-icon="${i}" onclick="selectIcon('${i}')">${getIconSvg(i)}</div>`).join('');
+
+            const cp = document.getElementById('colorPicker');
+
+            cp.innerHTML = COLORS.map(c => `<div class="color-option ${c===selectedColor?'active':''}" style="background:${c}" data-color="${c}" onclick="selectColor('${c}')"></div>`).join('');
+
+        }
+
+
+
+        const TEMPLATE_POSITIVE = [
+
+            { name: '认真完成各科作业', icon: 'book', color: '#22C55E', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '复习今日所学内容', icon: 'book', color: '#3B82F6', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '预习明日要学课程', icon: 'calendar', color: '#A855F7', points: 3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '每日练字15分钟', icon: 'edit', color: '#F97316', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '坐姿、握笔姿势标准', icon: 'target', color: '#22C55E', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '课外书阅读30分钟', icon: 'book', color: '#A855F7', points: 5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '学习不无故离开座位', icon: 'target', color: '#3B82F6', points: 5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '主动洗澡', icon: 'droplet', color: '#3B82F6', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '整理书包、课桌', icon: 'home', color: '#F97316', points: 1, habit_type: 'daily_multiple', max_checkins: 2 },
+
+            { name: '吃饭认真、不挑食', icon: 'check', color: '#22C55E', points: 1, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '吃饭不超过20分钟', icon: 'clock', color: '#3B82F6', points: 1, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '按时睡觉、起床', icon: 'moon', color: '#A855F7', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '主动做家务', icon: 'home', color: '#EC4899', points: 2, habit_type: 'daily_multiple', max_checkins: 3 },
+
+            { name: '照顾弟弟妹妹', icon: 'heart', color: '#EC4899', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '每日运动30分钟', icon: 'activity', color: '#22C55E', points: 3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '阅读理解1篇', icon: 'file', color: '#3B82F6', points: 3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '看图写话1篇', icon: 'edit', color: '#A855F7', points: 5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '摘抄好词好句30个', icon: 'edit', color: '#F97316', points: 3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '口算题50道', icon: 'target', color: '#22C55E', points: 2, habit_type: 'daily_multiple', max_checkins: 3 },
+
+            { name: '听力1篇', icon: 'headphones', color: '#3B82F6', points: 5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '作业本整齐', icon: 'check', color: '#22C55E', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '默写满分', icon: 'award', color: '#F97316', points: 5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '考试95分以上', icon: 'trophy', color: '#F97316', points: 5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '获得学校的奖状', icon: 'star', color: '#F97316', points: 10, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '一天不发脾气', icon: 'smile', color: '#EC4899', points: 3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '尊敬长辈、不顶嘴', icon: 'heart', color: '#EC4899', points: 3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '主动和认识的人打招呼', icon: 'users', color: '#3B82F6', points: 2, habit_type: 'daily_multiple', max_checkins: 5 },
+
+            { name: '公共场合不大声喧哗', icon: 'volume-x', color: '#A855F7', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '遇到难题想办法解决', icon: 'lightbulb', color: '#F97316', points: 5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '遇到问题不哭', icon: 'shield', color: '#3B82F6', points: 5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '按时起床', icon: 'sun', color: '#F59E0B', points: 2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '主动刷牙洗脸', icon: 'droplet', color: '#3B82F6', points: 1, habit_type: 'daily_once', max_checkins: 1 }
+
+        ];
+
+        const TEMPLATE_NEGATIVE = [
+
+            { name: '不认真完成各科作业', icon: 'alert-circle', color: '#EF4444', points: -5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '没有复习今日所学', icon: 'x-circle', color: '#EF4444', points: -1, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '没有预习明日课程', icon: 'x-circle', color: '#EF4444', points: -2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '没有进行每日练字', icon: 'x-circle', color: '#EF4444', points: -1, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '坐姿、握笔不标准', icon: 'alert-triangle', color: '#EF4444', points: -2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '没有进行课外书阅读', icon: 'x-circle', color: '#EF4444', points: -2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '做作业好动、不认真', icon: 'alert-circle', color: '#EF4444', points: -5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '不主动洗澡', icon: 'x-circle', color: '#EF4444', points: -2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '不主动整理书包、课桌', icon: 'x-square', color: '#EF4444', points: -1, habit_type: 'daily_multiple', max_checkins: 2 },
+
+            { name: '吃饭不认真、挑食', icon: 'alert-circle', color: '#EF4444', points: -2, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '吃饭超过30分钟', icon: 'x-circle', color: '#EF4444', points: -1, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '睡觉、起床拖拉磨蹭', icon: 'alert-triangle', color: '#EF4444', points: -1, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '乱扔东西、垃圾', icon: 'trash-2', color: '#EF4444', points: -3, habit_type: 'daily_multiple', max_checkins: 5 },
+
+            { name: '不尊老爱幼', icon: 'alert-circle', color: '#EF4444', points: -3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '没完成运动任务', icon: 'x-circle', color: '#EF4444', points: -3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '单元测试85分以下', icon: 'alert-triangle', color: '#EF4444', points: -3, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '单元测试70分以下', icon: 'alert-circle', color: '#EF4444', points: -5, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '单元测试不及格', icon: 'x-circle', color: '#EF4444', points: -10, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '被老师批评', icon: 'alert-circle', color: '#EF4444', points: -10, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '老师找家长', icon: 'phone-missed', color: '#EF4444', points: -15, habit_type: 'daily_once', max_checkins: 1 },
+
+            { name: '乱发脾气', icon: 'frown', color: '#EF4444', points: -3, habit_type: 'daily_multiple', max_checkins: 3 },
+
+            { name: '和长辈顶嘴', icon: 'alert-circle', color: '#EF4444', points: -5, habit_type: 'daily_multiple', max_checkins: 3 },
+
+            { name: '说脏话', icon: 'x-octagon', color: '#EF4444', points: -5, habit_type: 'daily_multiple', max_checkins: 5 },
+
+            { name: '无故哭闹', icon: 'alert-triangle', color: '#EF4444', points: -3, habit_type: 'daily_multiple', max_checkins: 3 }
+
+        ];
+
+
+
+        const SVG_MAP = {
+
+            star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
+
+            book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>',
+
+            sun: '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>',
+
+            activity: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>',
+
+            moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>',
+
+            heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>',
+
+            check: '<polyline points="20 6 9 17 4 12"></polyline>',
+
+            target: '<circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle>',
+
+            award: '<circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>',
+
+            trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>',
+
+            bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>',
+
+            edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>',
+
+            file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline>',
+
+            calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>',
+
+            clock: '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>',
+
+            user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>',
+
+            smile: '<circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line>',
+
+            lightbulb: '<path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"></path>',
+
+            eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>',
+
+            droplet: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>',
+
+            home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>',
+
+            users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
+
+            headphones: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>',
+
+            shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>',
+
+            'volume-x': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>',
+
+            'alert-circle': '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>',
+
+            'x-circle': '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>',
+
+            'alert-triangle': '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>',
+
+            'x-square': '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line>',
+
+            'trash-2': '<polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line>',
+
+            'x-octagon': '<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>',
+
+            'phone-missed': '<line x1="23" y1="1" x2="17" y2="7"></line><line x1="17" y1="1" x2="23" y2="7"></line><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>',
+
+            frown: '<circle cx="12" cy="12" r="10"></circle><path d="M16 16s-1.5-2-4-2-4 2-4 2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line>'
+
+        };
+
+        function getIconSvg(name) {
+
+            return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;">${SVG_MAP[name]||SVG_MAP.star}</svg>`;
+
+        }
+
+
+
+        function switchTemplateTab(tab, btn) {
+
+            btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+
+            btn.classList.add('active');
+
+            renderTemplates(tab);
+
+        }
+
+
+
+        function renderTemplates(tab) {
+
+            const list = tab === 'positive' ? TEMPLATE_POSITIVE : TEMPLATE_NEGATIVE;
+
+            const el = document.getElementById('templateGrid');
+
+            el.innerHTML = list.map(t => {
+
+                const key = tab + '|' + t.name;
+
+                const selected = selectedTemplates.has(key) ? 'selected' : '';
+
+                return `<div class="template-chip ${selected}" onclick="toggleTemplate('${tab}', '${t.name.replace(/'/g, "\\'")}')">${getIconSvg(t.icon)}<span>${t.name}</span></div>`;
+
+            }).join('');
+
+            const btn = document.getElementById('batchAddBtn');
+
+            if (btn) btn.disabled = selectedTemplates.size === 0;
+
+        }
+
+
+
+        function toggleTemplate(tab, name) {
+
+            const key = tab + '|' + name;
+
+            if (selectedTemplates.has(key)) selectedTemplates.delete(key);
+
+            else selectedTemplates.add(key);
+
+            renderTemplates(tab);
+
+        }
+
+
+
+        async function batchAddTemplates() {
+
+            if (selectedTemplates.size === 0) return;
+
+            const btn = document.getElementById('batchAddBtn');
+
+            btn.disabled = true; btn.textContent = '添加中..';
+
+            let added = 0;
+
+            for (const key of selectedTemplates) {
+
+                const [tab, name] = key.split('|');
+
+                const list = tab === 'positive' ? TEMPLATE_POSITIVE : TEMPLATE_NEGATIVE;
+
+                const t = list.find(x => x.name === name);
+
+                if (!t) continue;
+
+                const data = {
+
+                    name: t.name,
+
+                    description: (t.points < 0 ? '记录' : '每日') + t.name + (t.points < 0 ? '情况' : '打卡'),
+
+                    icon: t.icon, color: t.color,
+
+                    habit_type: t.habit_type || 'daily_once',
+
+                    max_checkins: t.max_checkins || 1,
+
+                    points: t.points
+
+                };
+
+                try { await API.habits.create(data); added++; } catch(e){}
+
+            }
+
+            selectedTemplates.clear();
+
+            showToast(`成功添加 ${added} 个习惯`);
+
+            renderTemplates(document.querySelector('#templateGroup .filter-btn.active')?.textContent.includes('正向') ? 'positive' : 'negative');
+
+            btn.textContent = '批量添加选中模板';
+
+            closeModal(); loadHabits();
+
+        }
+
+
+
+        function applyTemplate(tab, name) {
+
+            const list = tab === 'positive' ? TEMPLATE_POSITIVE : TEMPLATE_NEGATIVE;
+
+            const t = list.find(x => x.name === name);
+
+            if (!t) return;
+
+            document.getElementById('habitName').value = t.name;
+
+            document.getElementById('habitDesc').value = (t.points < 0 ? '记录' : '每日') + t.name + (t.points < 0 ? '情况' : '打卡');
+
+            document.getElementById('habitPoints').value = t.points;
+
+            updatePointsStyle(document.getElementById('habitPoints'));
+
+            document.getElementById('habitType').value = t.habit_type || 'daily_once';
+
+            const maxInput = document.getElementById('habitMaxCheckins');
+            if (maxInput) maxInput.value = t.max_checkins || 1;
+
+            selectedIcon = t.icon;
+
+            selectedColor = t.color;
+
+            initPickers();
+
+        }
+
+
+
+        function toggleMaxCheckins(type) {
+            const group = document.getElementById('maxCheckinsGroup');
+            if (group) {
+                group.style.display = type === 'daily_multiple' ? 'block' : 'none';
+            }
+        }
+
+        function updatePointsStyle(input) {
+
+            const val = parseInt(input.value) || 0;
+
+            const tag = document.getElementById('negativeTag');
+
+            if (val < 0) {
+
+                input.style.borderColor = '#EF4444';
+
+                input.style.color = '#EF4444';
+
+                if (tag) tag.style.display = 'block';
+
+            } else {
+
+                input.style.borderColor = '#e5e7eb';
+
+                input.style.color = '#1f2937';
+
+                if (tag) tag.style.display = 'none';
+
+            }
+
+        }
+
+
+
+        function selectIcon(i){ selectedIcon=i; initPickers(); }
+
+        function selectColor(c){ selectedColor=c; initPickers(); }
+
+
+
+        async function loadHabits() {
+
+            try {
+
+                const res = await API.habits.getList({ status: currentFilter === 'all' ? '' : currentFilter, pageSize: 100 });
+
+                habits = res.data?.list || res.data || [];
+
+                renderHabits();
+
+            } catch(e){ showToast('加载习惯失败'); }
+
+        }
+
+
+
+        function renderHabits() {
+
+            const grid = document.getElementById('habitsGrid');
+
+            let list = habits;
+
+            if (currentFilter === 'active') list = habits.filter(h => h.status === 'active');
+
+            else if (currentFilter === 'paused') list = habits.filter(h => h.status === 'paused');
+
+            if (list.length === 0) {
+
+                grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:middle;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></div><div class="empty-title">还没有习惯</div><div class="empty-desc">添加第一个习惯，开启自律之旅</div><button class="btn-add" onclick="openModal()">添加习惯</button></div>`;
+
+                return;
+
+            }
+
+            grid.innerHTML = list.map(h => `
+
+                <div class="habit-card">
+
+                    <div class="habit-header">
+
+                        <div class="habit-icon" style="background:${h.color}">${getIconSvg(h.icon)}</div>
+
+                        <div class="habit-title">
+
+                            <div class="habit-name">${h.name}</div>
+
+                            <div class="habit-desc">${h.description || '每日'+h.name+'打卡'}</div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="habit-meta">
+
+                        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:middle;"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg> ${typeText(h.habit_type)}</span>
+
+                        <span>分${h.points > 0 ? '+' : ''}${h.points}</span>
+
+                        <span>次${h.total_checkins || 0}次</span>
+
+                        ${h.last_checkin ? `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:middle;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> ${h.last_checkin}</span>` : ''}
+
+                    </div>
+
+                    ${(h.habit_type === 'daily_multiple' && (h.max_checkins || 1) > 1) ? `
+                    <div style="margin: 8px 0;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#9CA3AF;margin-bottom:4px;">
+                            <span>进度</span>
+                            <span>${h.today_checkins || 0}/${h.max_checkins || 1}</span>
+                        </div>
+                        <div style="background:#E5E7EB;height:6px;border-radius:3px;overflow:hidden;">
+                            <div style="background:${h.points < 0 ? '#EF4444' : '#4A7BF7'};height:100%;width:${Math.min(((h.today_checkins || 0) / (h.max_checkins || 1)) * 100, 100)}%;transition:width 0.3s;border-radius:3px;"></div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div class="habit-actions">
+
+                        <button class="btn-checkin" onclick="checkin(${h.id})" ${(h.today_checkins || 0) >= (h.max_checkins || 1) ? 'disabled' : ''}" style="${h.points < 0 ? 'background: linear-gradient(135deg, #F87171, #EF4444);' : ''}">${(h.today_checkins || 0) >= (h.max_checkins || 1) ? '已完成' : (h.points < 0 ? '记录' : (h.habit_type === 'daily_multiple' && (h.max_checkins || 1) > 1 ? `打卡 (${h.today_checkins || 0}/${h.max_checkins || 1})` : '打卡'))}</button>
+
+                        <button class="btn-edit" onclick="editHabit(${h.id})">编辑</button>
+
+                        <button class="btn-delete" onclick="deleteHabit(${h.id})">删除</button>
+
+                    </div>
+
+                </div>
+
+            `).join('');
+
+        }
+
+
+
+        function typeText(t){ return { daily_once:'每日一次', daily_multiple:'每日多次', weekly:'每周' }[t] || t; }
+
+
+
+        async function checkin(id) {
+
+            try {
+
+                await API.checkins.checkin(id);
+
+                showToast('打卡成功！');
+
+                loadHabits();
+
+            } catch(e){ showToast(e.message || '打卡失败'); }
+
+        }
+
+
+
+        function openModal(id=null) {
+
+            document.getElementById('habitModal').classList.add('active');
+
+            if (id) {
+
+                const h = habits.find(x => x.id === id);
+
+                document.getElementById('modalTitle').textContent = '编辑习惯';
+
+                document.getElementById('habitId').value = h.id;
+
+                document.getElementById('habitName').value = h.name;
+
+                document.getElementById('habitDesc').value = h.description || '';
+
+                document.getElementById('habitType').value = h.habit_type;
+                toggleMaxCheckins(h.habit_type);
+
+                const maxInput = document.getElementById('habitMaxCheckins');
+                if (maxInput) maxInput.value = h.max_checkins || 1;
+
+                document.getElementById('habitPoints').value = h.points;
+
+                updatePointsStyle(document.getElementById('habitPoints'));
+
+                selectedIcon = h.icon; selectedColor = h.color;
+
+            } else {
+
+                document.getElementById('modalTitle').textContent = '添加习惯';
+
+                document.getElementById('habitId').value = '';
+
+                document.getElementById('habitName').value = '';
+
+                document.getElementById('habitDesc').value = '';
+
+                document.getElementById('habitType').value = 'daily_once';
+                toggleMaxCheckins('daily_once');
+
+                const maxInputNew = document.getElementById('habitMaxCheckins');
+                if (maxInputNew) maxInputNew.value = 1;
+
+                document.getElementById('habitPoints').value = 1;
+
+                updatePointsStyle(document.getElementById('habitPoints'));
+
+                selectedIcon = 'star'; selectedColor = '#4A7BF7';
+
+            }
+
+            initPickers();
+
+            if (!id) {
+
+                selectedTemplates.clear();
+
+                const btns = document.querySelectorAll('#templateGroup .filter-btn');
+
+                btns.forEach(b => b.classList.remove('active'));
+
+                btns[0].classList.add('active');
+
+                renderTemplates('positive');
+
+            }
+
+        }
+
+        function closeModal(){ document.getElementById('habitModal').classList.remove('active'); }
+
+
+
+        async function saveHabit() {
+
+            const id = document.getElementById('habitId').value;
+
+            const data = {
+
+                name: document.getElementById('habitName').value.trim(),
+
+                description: document.getElementById('habitDesc').value.trim(),
+
+                icon: selectedIcon, color: selectedColor,
+
+                habit_type: document.getElementById('habitType').value,
+
+                max_checkins: parseInt(document.getElementById('habitMaxCheckins')?.value) || 1,
+
+                points: parseInt(document.getElementById('habitPoints').value) || 1
+
+            };
+
+            if (!data.name) { showToast('请输入习惯名称'); return; }
+
+            try {
+
+                if (id) { await API.habits.update(id, data); showToast('修改成功'); }
+
+                else { await API.habits.create(data); showToast('添加成功'); }
+
+                closeModal(); loadHabits();
+
+            } catch(e){ showToast(e.message || '保存失败'); }
+
+        }
+
+
+
+        function editHabit(id){ openModal(id); }
+
+
+
+        async function deleteHabit(id) {
+
+            if (!confirm('确定要删除这个习惯吗？')) return;
+
+            try { await API.habits.delete(id); showToast('删除成功'); loadHabits(); }
+
+            catch(e){ showToast('删除失败'); }
+
+        }
+
+
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                if (!API.utils.isLoggedIn()) { window.location.href = '/login'; return; }
+                const user = API.utils.getCurrentUser() || {};
+                document.getElementById('miniName').textContent = user.nickname || user.username || '用户';
+                document.getElementById('miniAvatar').textContent = (user.nickname || user.username || '用').charAt(0);
+                initPickers(); await loadHabits();
+            } catch (e) {
+                console.error('初始化失败:', e);
+                showToast('页面初始化出错: ' + e.message, 'error');
+            }
+        });
+
+    </script>
+
+</body>
+
+</html>
+

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网页爬取报告</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header-meta {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        /* 统计卡片 */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            padding: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .stat-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .stat-card.success { border-left-color: var(--success); }
+        .stat-card.warning { border-left-color: var(--warning); }
+        .stat-card.danger { border-left-color: var(--danger); }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        /* 搜索栏 */
+        .search-container {
+            padding: 0 1.5rem 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        /* 内容区域 */
+        .content {
+            padding: 0 1.5rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* 网站卡片 */
+        .site-card {
+            background: var(--card);
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .site-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .site-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        
+        .site-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+        
+        .site-url {
+            color: var(--primary);
+            font-size: 0.85rem;
+            word-break: break-all;
+            text-decoration: none;
+        }
+        
+        .site-url:hover {
+            text-decoration: underline;
+        }
+        
+        .site-status {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+        
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+        
+        .site-body {
+            padding: 1.5rem;
+        }
+        
+        /* 摘要区域 */
+        .summary {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-left: 4px solid var(--primary);
+            padding: 1rem 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+        }
+        
+        .summary-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .summary-text {
+            color: var(--text);
+            line-height: 1.8;
+        }
+        
+        /* 元数据网格 */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .meta-item {
+            background: var(--bg);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+        }
+        
+        .meta-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .meta-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        /* 内容区域 */
+        .content-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .section-content {
+            background: var(--bg);
+            padding: 1rem;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+        
+        .section-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .section-content::-webkit-scrollbar-track {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        .section-content::-webkit-scrollbar-thumb {
+            background: var(--secondary);
+            border-radius: 4px;
+        }
+        
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tag.secondary {
+            background: var(--secondary);
+        }
+        
+        /* 图片网格 */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 0.75rem;
+        }
+        
+        .image-item {
+            aspect-ratio: 16/9;
+            background: var(--bg);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-light);
+            font-size: 0.8rem;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-light);
+        }
+        
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .site-header {
+                flex-direction: column;
+            }
+            
+            .meta-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        /* 折叠/展开 */
+        .collapsible {
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .collapsible::after {
+            content: '▼';
+            margin-left: 0.5rem;
+            transition: transform 0.2s;
+        }
+        
+        .collapsible.collapsed::after {
+            transform: rotate(-90deg);
+        }
+        
+        .collapsible-content {
+            transition: max-height 0.3s ease-out;
+        }
+        
+        .collapsible-content.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+
+    <header class="header">
+        <h1>网页爬取报告</h1>
+        <div class="header-meta">
+            生成时间: 2026年03月23日 13:50:28 | 
+            共爬取 2 个网页
+        </div>
+    </header>
+
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-value">2</div>
+            <div class="stat-label">爬取网页数</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value">0</div>
+            <div class="stat-label">成功</div>
+        </div>
+        <div class="stat-card danger">
+            <div class="stat-value">2</div>
+            <div class="stat-label">失败</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">0</div>
+            <div class="stat-label">链接总数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">0</div>
+            <div class="stat-label">图片总数</div>
+        </div>
+    </div>
+
+
+    <div class="search-container">
+        <input type="text" class="search-box" placeholder="搜索标题、URL或内容..." id="searchInput">
+    </div>
+
+<main class="content">
+
+    <article class="site-card" data-search="比赛通知1 http://example.com/1 全国教学大赛通知">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">比赛通知1</h2>
+                <a href="http://example.com/1" target="_blank" class="site-url">example.com</a>
+            </div>
+            <span class="site-status status-error">✗ 失败 (0)</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">该网页爬取失败（HTTP 0），可能由于网站反爬虫机制、访问权限限制或网络问题导致无法获取内容。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">8 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">全国教学大赛通知</div>
+            </div>
+        </div>
+    </article>
+
+
+    <article class="site-card" data-search="普通通知 http://example.com/2 普通公告">
+        <div class="site-header">
+            <div>
+                <h2 class="site-title">普通通知</h2>
+                <a href="http://example.com/2" target="_blank" class="site-url">example.com</a>
+            </div>
+            <span class="site-status status-error">✗ 失败 (0)</span>
+        </div>
+        
+        <div class="site-body">
+            <!-- 智能摘要 -->
+            <div class="summary">
+                <div class="summary-title">📝 内容摘要</div>
+                <div class="summary-text">该网页爬取失败（HTTP 0），可能由于网站反爬虫机制、访问权限限制或网络问题导致无法获取内容。</div>
+            </div>
+            
+            <!-- 元数据 -->
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="meta-label">链接数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">图片数量</div>
+                    <div class="meta-value">0</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">内容长度</div>
+                    <div class="meta-value">4 字符</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">HTTP状态</div>
+                    <div class="meta-value">0</div>
+                </div>
+            </div>
+            
+            <!-- 关键词 -->
+            <div class="content-section">
+                <h3 class="section-title">🏷️ 关键词</h3>
+                <div>
+                    <span style="color: var(--text-light);">未识别到关键词</span>
+                </div>
+            </div>
+            
+            <!-- 正文内容 -->
+            <div class="content-section">
+                <h3 class="section-title collapsible" onclick="toggleContent(this)">📄 正文内容</h3>
+                <div class="section-content">普通公告</div>
+            </div>
+        </div>
+    </article>
+
+</main>
+
+    <footer class="footer">
+        <p>由 Web Crawler Tool 自动生成 | 2026-03-23 13:50</p>
+    </footer>
+    
+    <script>
+        // 搜索功能
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('.site-card');
+            
+            cards.forEach(card => {
+                const searchData = card.getAttribute('data-search');
+                if (searchData.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+        
+        // 折叠/展开功能
+        function toggleContent(element) {
+            element.classList.toggle('collapsed');
+            const content = element.nextElementSibling;
+            content.classList.toggle('hidden');
+        }
+    </script>
+</body>
+</html>

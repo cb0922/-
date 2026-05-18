@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成长时间线 - 松鼠打卡</title>
+    <link rel="stylesheet" href="/css/styles.css?v=3">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f7fa; min-height: 100vh; }
+        .header {
+            background: linear-gradient(135deg, #0EA5E9 0%, #14B8A6 100%);
+            color: white; padding: 14px 16px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .back-btn { width: 34px; height: 34px; background: rgba(255,255,255,0.2); border: none; border-radius: 50%; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .header h1 { font-size: 16px; font-weight: 600; flex: 1; }
+        .filter-bar {
+            background: white; padding: 10px 14px;
+            display: flex; gap: 8px; overflow-x: auto;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        .filter-btn {
+            padding: 5px 12px; background: #f3f4f6; border: none; border-radius: 16px;
+            font-size: 12px; color: #4b5563; cursor: pointer; white-space: nowrap;
+        }
+        .filter-btn.active { background: #0EA5E9; color: white; }
+        .timeline { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+        .day-group {}
+        .day-label { font-size: 13px; font-weight: 600; color: #6b7280; margin-bottom: 8px; padding-left: 4px; }
+        .event-item {
+            background: white; border-radius: 12px; padding: 12px 14px;
+            display: flex; align-items: center; gap: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 8px;
+        }
+        .event-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; background: #f0fdfa; }
+        .event-content { flex: 1; }
+        .event-title { font-size: 14px; color: #1f2937; font-weight: 500; }
+        .event-meta { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+        .event-points { font-size: 13px; font-weight: 600; color: #059669; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #9ca3af; }
+        .load-more { text-align: center; padding: 16px; }
+        .load-more-btn { padding: 8px 24px; background: white; border: 1px solid #e5e7eb; border-radius: 20px; font-size: 13px; cursor: pointer; }
+
+        @media (min-width: 768px) { body { max-width: 480px; margin: 0 auto; } }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <button class="back-btn" onclick="history.back()">←</button>
+        <h1>📜 成长时间线</h1>
+    </header>
+
+    <div class="filter-bar">
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">全部</button>
+        <button class="filter-btn" data-filter="checkin" onclick="setFilter('checkin')">打卡</button>
+        <button class="filter-btn" data-filter="grade" onclick="setFilter('grade')">成绩</button>
+        <button class="filter-btn" data-filter="focus" onclick="setFilter('focus')">专注</button>
+        <button class="filter-btn" data-filter="chat" onclick="setFilter('chat')">对话</button>
+    </div>
+
+    <div class="timeline" id="timeline">
+        <div class="empty-state">加载中...</div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let currentFilter = 'all', page = 1, hasMore = true, loading = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!API.isLoggedIn()) { location.href = '/login'; return; }
+            loadEvents();
+        });
+
+        async function loadEvents() {
+            if (loading) return;
+            loading = true;
+            const box = document.getElementById('timeline');
+
+            try {
+                // 并行加载多种数据源
+                const [chatRes, checkinRes, examRes, focusRes] = await Promise.all([
+                    API.chat.getHistory(1, 50),
+                    API.get('/api/checkins?page=1&pageSize=30'),
+                    API.get('/api/grades/records?page=1&pageSize=20').catch(() => ({success:false})),
+                    API.focus.stats('month').catch(() => ({success:false}))
+                ]);
+
+                const events = [];
+
+                // 聊天消息
+                if (chatRes.success && chatRes.data) {
+                    (chatRes.data.list || []).forEach(c => {
+                        if (c.role === 'user') {
+                            events.push({ type: 'chat', date: c.created_at, title: `💬 ${c.content}`, meta: '你说', points: 0 });
+                        } else if (c.role === 'assistant' && c.tool_result) {
+                            try {
+                                const tr = JSON.parse(c.tool_result);
+                                if (tr.success && tr.points_earned) {
+                                    events.push({ type: 'action', date: c.created_at, title: `✨ 获得 ${tr.points_earned} 积分`, meta: tr.habit_name || tr.subject || '任务完成', points: tr.points_earned });
+                                }
+                            } catch(e) {}
+                        }
+                    });
+                }
+
+                // 打卡记录
+                if (checkinRes.success && checkinRes.data) {
+                    (checkinRes.data.list || []).forEach(c => {
+                        events.push({ type: 'checkin', date: c.created_at, title: `✅ ${c.habit_name || '习惯'} 打卡`, meta: c.checkin_date, points: c.points_earned || 0 });
+                    });
+                }
+
+                // 成绩记录
+                if (examRes.success && examRes.data) {
+                    (examRes.data.list || []).forEach(e => {
+                        events.push({ type: 'grade', date: e.created_at, title: `📊 ${e.subject} ${e.score}分`, meta: e.exam_name || '考试', points: 0 });
+                    });
+                }
+
+                // 按时间倒序
+                events.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                renderEvents(events);
+            } catch (e) {
+                console.error(e);
+                box.innerHTML = '<div class="empty-state">加载失败，请刷新重试</div>';
+            } finally {
+                loading = false;
+            }
+        }
+
+        function renderEvents(events) {
+            const box = document.getElementById('timeline');
+            if (!events.length) { box.innerHTML = '<div class="empty-state">还没有记录，快去和小松鼠互动吧 🐿️</div>'; return; }
+
+            const filtered = currentFilter === 'all' ? events : events.filter(e => e.type === currentFilter || (currentFilter === 'checkin' && e.type === 'action'));
+
+            // 按天分组
+            const groups = {};
+            filtered.forEach(e => {
+                const day = e.date.split('T')[0];
+                if (!groups[day]) groups[day] = [];
+                groups[day].push(e);
+            });
+
+            let html = '';
+            Object.keys(groups).sort((a,b)=>b.localeCompare(a)).forEach(day => {
+                const today = new Date().toISOString().split('T')[0];
+                const yesterday = new Date(Date.now()-86400000).toISOString().split('T')[0];
+                let label = day;
+                if (day === today) label = '今天';
+                else if (day === yesterday) label = '昨天';
+                else label = new Date(day).toLocaleDateString('zh-CN', {month:'short', day:'numeric', weekday:'short'});
+
+                html += `<div class="day-group"><div class="day-label">${label}</div>`;
+                groups[day].forEach(e => {
+                    const iconMap = { chat:'💬', checkin:'✅', action:'✨', grade:'📊', focus:'⏱️' };
+                    const icon = iconMap[e.type] || '📝';
+                    html += `
+                        <div class="event-item">
+                            <div class="event-icon">${icon}</div>
+                            <div class="event-content">
+                                <div class="event-title">${e.title}</div>
+                                <div class="event-meta">${e.meta}</div>
+                            </div>
+                            ${e.points ? `<div class="event-points">+${e.points}</div>` : ''}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            });
+
+            box.innerHTML = html || '<div class="empty-state">该分类下暂无记录</div>';
+        }
+
+        function setFilter(f) {
+            currentFilter = f;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+            loadEvents();
+        }
+    </script>
+</body>
+</html>

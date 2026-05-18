@@ -1,0 +1,78 @@
+<!-- 首页 -->
+<view class="container">
+  <!-- 欢迎区域 -->
+  <view class="welcome-card card">
+    <view class="welcome-title">AI 智能作文批改</view>
+    <view class="welcome-desc">基于阿里通义千问大模型，为您的作文提供专业、详细的批改分析</view>
+    <image class="welcome-illustration" src="/images/welcome.png" mode="aspectFit"></image>
+  </view>
+
+  <!-- 功能特点 -->
+  <view class="features-card card">
+    <view class="section-title">功能特点</view>
+    <view class="feature-list">
+      <view class="feature-item">
+        <view class="feature-icon">🎯</view>
+        <view class="feature-content">
+          <view class="feature-title">智能评分</view>
+          <view class="feature-desc">多维度综合评分，公正客观</view>
+        </view>
+      </view>
+      <view class="feature-item">
+        <view class="feature-icon">✍️</view>
+        <view class="feature-content">
+          <view class="feature-title">错别字检测</view>
+          <view class="feature-desc">精准识别错别字和标点错误</view>
+        </view>
+      </view>
+      <view class="feature-item">
+        <view class="feature-icon">📊</view>
+        <view class="feature-content">
+          <view class="feature-title">结构分析</view>
+          <view class="feature-desc">分析文章结构和逻辑层次</view>
+        </view>
+      </view>
+      <view class="feature-item">
+        <view class="feature-icon">💡</view>
+        <view class="feature-content">
+          <view class="feature-title">改进建议</view>
+          <view class="feature-desc">提供具体的提升建议</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 开始按钮 -->
+  <view class="action-area">
+    <button class="btn-primary" bindtap="startCorrection">
+      <text class="btn-icon">📝</text>
+      <text>开始批改作文</text>
+    </button>
+  </view>
+
+  <!-- API Key 设置 -->
+  <view class="settings-card card">
+    <view class="section-title">API 设置</view>
+    <view class="settings-desc">请输入您的阿里通义千问 API Key</view>
+    <input 
+      class="api-input" 
+      type="text" 
+      placeholder="请输入 API Key" 
+      value="{{apiKey}}"
+      bindinput="onApiKeyInput"
+    />
+    <button class="btn-secondary" bindtap="saveApiKey">保存设置</button>
+  </view>
+
+  <!-- 使用说明 -->
+  <view class="tips-card card">
+    <view class="section-title">使用说明</view>
+    <view class="tips-list">
+      <view class="tips-item">1. 在下方输入框中填入阿里通义千问 API Key</view>
+      <view class="tips-item">2. 点击"开始批改作文"进入输入页面</view>
+      <view class="tips-item">3. 输入或粘贴需要批改的作文内容</view>
+      <view class="tips-item">4. 选择作文类型（记叙文/议论文/说明文等）</view>
+      <view class="tips-item">5. 点击提交，等待 AI 分析结果</view>
+    </view>
+  </view>
+</view>

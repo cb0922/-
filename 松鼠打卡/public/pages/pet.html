@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子宠物 - 松鼠打卡</title>
+    <script>
+    // Clear corrupted cached data from previous encoding issues
+    if (localStorage.getItem('app_cache_version') !== '2') {
+        localStorage.clear();
+        localStorage.setItem('app_cache_version', '2');
+    }
+</script>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Segoe UI Emoji", "Noto Color Emoji", sans-serif; background: #f5f7fa; min-height: 100vh; }
+        .main-wrapper { margin-left: 220px; min-height: 100vh; }
+
+        .pet-page-header {
+            background: #fff;
+            border-radius: 0 0 24px 24px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+            padding: 18px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .pet-page-header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .back-btn {
+            width: 36px; height: 36px;
+            background: #F3F4F6;
+            border: none;
+            border-radius: 50%;
+            color: #4B5563;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background .2s;
+        }
+        .back-btn:hover { background: #E5E7EB; }
+        .pet-page-header-left h1 {
+            font-size: 20px; font-weight: 700; color: #1F2937; letter-spacing: -0.2px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .pet-page-header-left h1::before {
+            content: "";
+            font-size: 22px;
+        }
+        .pet-page-header-left p {
+            font-size: 13px; color: #9CA3AF; margin-top: 2px;
+        }
+        .pet-page-header-right {
+            display: flex; align-items: center; gap: 14px;
+        }
+        .stars-badge {
+            background: #FEF3C7;
+            color: #B45309;
+            font-size: 14px; font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 20px;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .settings-btn {
+            width: 36px; height: 36px;
+            background: transparent;
+            border: none;
+            color: #6B7280;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .pet-page-content {
+            padding: 20px 32px 40px;
+            max-width: 900px;
+        }
+
+        .pet-nest-card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            margin-bottom: 20px;
+        }
+        .pet-nest-card h2 {
+            font-size: 18px; font-weight: 700; color: #1F2937; margin-bottom: 4px;
+        }
+        .pet-nest-subtext {
+            font-size: 13px; color: #9CA3AF; margin-bottom: 18px;
+        }
+        .nest-list {
+            display: flex; gap: 16px;
+        }
+        .nest-item {
+            flex: 1;
+            min-width: 0;
+            aspect-ratio: 1 / 1;
+            border-radius: 20px;
+            border: 1px solid #F3F4F6;
+            background: #FAFBFC;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 8px;
+            transition: transform .15s, box-shadow .2s;
+        }
+        .nest-item:hover { transform: translateY(-2px); }
+        .nest-item.occupied { background: #fff; cursor: pointer; }
+        .nest-item.occupied:hover { box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
+        .nest-item.available {
+            background: #F0FDFA;
+            border: 1px solid #99F6E4;
+            cursor: pointer;
+        }
+        .nest-item.available:hover { box-shadow: 0 6px 18px rgba(20,184,166,0.10); }
+        .nest-item.locked {
+            background: #F9FAFB;
+            border: 1px dashed #E5E7EB;
+            color: #9CA3AF;
+        }
+        .nest-avatar {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 36px;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .nest-add-icon {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            border: 2px dashed #5EEAD4;
+            color: #14B8A6;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; font-weight: 300;
+        }
+        .nest-lock-icon {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            background: #FEF3C7;
+            color: #D97706;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .nest-name {
+            font-size: 13px; font-weight: 500; color: #4B5563;
+        }
+
+        .adopt-banner {
+            background: linear-gradient(135deg, #0EA5E9 0%, #10B981 100%);
+            border-radius: 24px;
+            padding: 28px;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+        .banner-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.20);
+            backdrop-filter: blur(4px);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px; font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .adopt-banner h3 {
+            font-size: 22px; font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: -0.3px;
+        }
+        .adopt-banner p {
+            font-size: 14px;
+            line-height: 1.7;
+            opacity: 0.95;
+            max-width: 600px;
+        }
+
+        .pet-selection-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .pet-option-card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            transition: transform .15s, box-shadow .2s;
+        }
+        .pet-option-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(0,0,0,0.06);
+        }
+        .pet-option-img-wrap {
+            height: 150px;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 12px;
+        }
+        .pet-option-img {
+            width: 130px; height: 130px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 72px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform .2s;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        }
+        .pet-option-img:hover { transform: scale(1.05); }
+        .pet-option-name-row {
+            display: flex; align-items: center; gap: 8px;
+            margin-bottom: 6px;
+        }
+        .pet-option-name-row h4 {
+            font-size: 17px; font-weight: 700; color: #1F2937;
+        }
+        .interactive-tag {
+            background: #D1FAE5;
+            color: #047857;
+            font-size: 11px; font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+        .pet-option-desc {
+            font-size: 13px; color: #6B7280;
+            line-height: 1.6;
+            margin-bottom: 16px;
+            min-height: 40px;
+        }
+        .pet-option-footer {
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .free-tag {
+            background: #FEF3C7;
+            color: #B45309;
+            font-size: 12px; font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 16px;
+        }
+        .adopt-btn {
+            background: #0EA5E9;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 22px;
+            font-size: 14px; font-weight: 500;
+            cursor: pointer;
+            transition: background .2s, transform .1s;
+        }
+        .adopt-btn:hover { background: #0284C7; }
+        .adopt-btn:active { transform: scale(0.97); }
+
+        @keyframes pet-bounce {
+            0%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-18px); }
+            50% { transform: translateY(0); }
+            70% { transform: translateY(-8px); }
+        }
+        @keyframes pet-wiggle {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(-10deg); }
+            40% { transform: rotate(10deg); }
+            60% { transform: rotate(-5deg); }
+            80% { transform: rotate(5deg); }
+        }
+        @keyframes pet-jump {
+            0%, 100% { transform: scale(1) translateY(0); }
+            40% { transform: scale(1.08) translateY(-22px); }
+            60% { transform: scale(0.95) translateY(0); }
+        }
+        @keyframes pet-shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        @keyframes pet-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+        }
+        @keyframes pet-hop {
+            0%, 100% { transform: translateY(0) scale(1,1); }
+            30% { transform: translateY(-20px) scale(0.9,1.1); }
+            50% { transform: translateY(0) scale(1.1,0.9); }
+            70% { transform: translateY(-10px) scale(0.95,1.05); }
+        }
+        @keyframes pet-spin {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.1); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+        @keyframes pet-flip {
+            0% { transform: perspective(400px) rotateY(0); }
+            50% { transform: perspective(400px) rotateY(180deg) scale(1.1); }
+            100% { transform: perspective(400px) rotateY(360deg) scale(1); }
+        }
+
+        .anim-bounce { animation: pet-bounce 0.7s ease; }
+        .anim-wiggle { animation: pet-wiggle 0.6s ease; }
+        .anim-jump   { animation: pet-jump 0.7s ease; }
+        .anim-shake  { animation: pet-shake 0.5s ease; }
+        .anim-pulse  { animation: pet-pulse 0.5s ease; }
+        .anim-hop    { animation: pet-hop 0.7s ease; }
+        .anim-spin   { animation: pet-spin 0.7s ease; }
+        .anim-flip   { animation: pet-flip 0.7s ease; }
+
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-60px); background: #1f2937; color: white; padding: 12px 24px; border-radius: 8px; font-size: 14px; opacity: 0; transition: all 0.3s; z-index: 3000; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 2000; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; border-radius: 20px; width: 90%; max-width: 380px; padding: 24px; text-align: center; }
+        .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+        .form-input { width: 100%; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 14px; margin-bottom: 16px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: center; }
+        .btn-cancel { padding: 10px 20px; border: 1px solid #e5e7eb; background: white; border-radius: 10px; cursor: pointer; font-size: 14px; }
+        .btn-confirm { padding: 10px 20px; background: #0EA5E9; color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 500; }
+
+        .slot-detail-card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .slot-detail-avatar {
+            width: 180px; height: 180px;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 96px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+            cursor: pointer;
+            user-select: none;
+            transition: transform .2s;
+            overflow: hidden;
+        }
+        .slot-detail-avatar:hover { transform: scale(1.03); }
+        .slot-detail-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .slot-detail-name { font-size: 22px; font-weight: 700; color: #1F2937; margin-bottom: 6px; }
+        .slot-detail-type { font-size: 14px; color: #6B7280; margin-bottom: 20px; }
+        .slot-detail-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .slot-action-btn {
+            padding: 10px 24px; border-radius: 20px; border: none;
+            font-size: 14px; font-weight: 500; cursor: pointer;
+            transition: background .2s, transform .1s;
+        }
+        .slot-action-btn:hover { transform: translateY(-1px); }
+        .slot-action-btn.primary { background: #0EA5E9; color: #fff; }
+        .slot-action-btn.primary:hover { background: #0284C7; }
+        .slot-action-btn.secondary { background: #F3F4F6; color: #4B5563; }
+        .slot-action-btn.secondary:hover { background: #E5E7EB; }
+        .slot-empty-state { padding: 40px 20px; }
+        .slot-empty-icon {
+            width: 100px; height: 100px; border-radius: 50%; background: #F0FDFA;
+            border: 2px dashed #99F6E4; color: #14B8A6;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px; margin: 0 auto 16px;
+        }
+        .slot-empty-title { font-size: 18px; font-weight: 600; color: #1F2937; margin-bottom: 6px; }
+        .slot-empty-desc { font-size: 14px; color: #6B7280; }
+        .slot-locked-state { padding: 40px 20px; }
+        .slot-locked-icon {
+            width: 100px; height: 100px; border-radius: 50%; background: #F9FAFB;
+            border: 2px dashed #E5E7EB; color: #9CA3AF;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px; margin: 0 auto 16px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-wrapper { margin-left: 0; }
+            .pet-page-content { padding: 16px 20px 32px; }
+            .pet-selection-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 32px; height: 32px;">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                    <path d="M2 17l10 5 10-5"></path>
+                    <path d="M2 12l10 5 10-5"></path>
+                </svg>
+                <span>松鼠打卡</span>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">主要功能</div>
+                <div class="nav-item" data-page="dashboard" onclick="navigateTo('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>今日打卡</span></div>
+                <div class="nav-item" data-page="study" onclick="navigateTo('study')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path></svg><span>学习计划</span></div>
+                <div class="nav-item" data-page="habit" onclick="navigateTo('habit')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg><span>行为习惯</span></div>
+                <div class="nav-item" data-page="stats" onclick="navigateTo('stats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>成长分析</span></div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">更多功能</div>
+                <div class="nav-item active" data-page="pet" onclick="navigateTo('pet')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M12 2c.5 0 1 .2 1.4.6.4.4.6.9.6 1.4 0 .5-.2 1-.6 1.4-.4.4-.9.6-1.4.6-.5 0-1-.2-1.4-.6-.4-.4-.6-.9-.6-1.4 0-.5.2-1 .6-1.4.4-.4.9-.6 1.4-.6z"></path><path d="M8 9c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v9c0 1.1-.9 2-2 2h-4c-1.1 0-2-.9-2-2V9z"></path><path d="M4 14c0-1.1.9-2 2-2"></path><path d="M20 14c0-1.1-.9-2-2-2"></path></svg><span>电子宠物</span></div>
+                <div class="nav-item" data-page="logs" onclick="navigateTo('logs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg><span>使用日志</span></div>
+                <div class="nav-item" data-page="help" onclick="navigateTo('help')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>使用帮助</span></div>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-menu-mini" onclick="toggleUserMenu()">
+                <div class="user-avatar-mini" id="miniAvatar">用户</div>
+                <div class="user-info-mini">
+                    <div class="user-name-mini" id="miniName">加载中.</div>
+                    <div class="user-role-mini">普通用户</div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="pet-page-header">
+            <div class="pet-page-header-left">
+                <button class="back-btn" onclick="history.back()" title="返回">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <div>
+                    <h1>电子宠物</h1>
+                    <p>用星星积分照顾你的陪伴伙伴</p>
+                </div>
+            </div>
+            <div class="pet-page-header-right">
+                <span class="stars-badge"><span id="starCount">81</span>个星星</span>
+                <button class="settings-btn" title="设置">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <main class="pet-page-content">
+            <section class="pet-nest-card">
+                <h2>宠物窝</h2>
+                <p class="pet-nest-subtext">最多同时照顾 8 只宠物，点头像切换展示，点加号解锁新宠物窝</p>
+                <div class="nest-list" id="nestList"></div>
+            </section>
+
+            <section class="adopt-banner" id="adoptBanner">
+                <span class="banner-tag">空<span id="bannerSlotNum">3</span> 个宠物窝</span>
+                <h3>为第 <span id="bannerTitleNum">3</span> 个宠物窝领养一只宠物</h3>
+                <p>这个宠物窝已经准备好了，选一只新伙伴加入你的宠物队伍吧。喂食、洗香香、去公园，都会让它越来越喜欢你。</p>
+            </section>
+
+            <section class="slot-detail-card" id="slotDetailCard"></section>
+
+            <section class="pet-selection-grid" id="petSelectionGrid"></section>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="adoptModal">
+        <div class="modal">
+            <div class="modal-title">给 <span id="modalPetName">宠物</span> 取个名字</div>
+            <input type="text" class="form-input" id="petNameInput" placeholder="例如：小豆豆">
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeAdoptModal()">取消</button>
+                <button class="btn-confirm" onclick="confirmAdopt()">确认领养</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        function navigateTo(page) {
+            // 更新导航项激活状态
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.page === page) {
+                    item.classList.add('active');
+                }
+            });
+            const map = { dashboard: '/', study: '/#study', habit: '/#habit', stats: '/dashboard', pet: '/pet', logs: '/logs', help: '/help' };
+            if (map[page]) window.location.href = map[page];
+        }
+        function toggleUserMenu() {
+            if (confirm('确定要退出登录吗？')) {
+                API.utils.setToken(null); API.utils.setCurrentUser(null); window.location.href = '/login';
+            }
+        }
+        function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+
+        const DEFAULT_NESTS = [
+            { id: 1, name: '九尾狐', pet: { emoji: '', bg: 'linear-gradient(135deg,#FDE68A,#FDBA74)' } },
+            { id: 2, name: '蜥蜴', pet: { emoji: '', bg: 'linear-gradient(135deg,#BBF7D0,#86EFAC)' } },
+            { id: 3, name: null, status: 'available' },
+            { id: 4, name: null, status: 'locked' },
+            { id: 5, name: null, status: 'locked' },
+            { id: 6, name: null, status: 'locked' },
+            { id: 7, name: null, status: 'locked' },
+            { id: 8, name: null, status: 'locked' }
+        ];
+
+        function loadNests() {
+            try {
+                const data = localStorage.getItem('pet_nests_v2');
+                if (data) return JSON.parse(data);
+            } catch (e) { console.error('加载宠物数据失败:', e); }
+            return null;
+        }
+
+        function saveNests() {
+            try {
+                localStorage.setItem('pet_nests_v2', JSON.stringify(nests));
+                localStorage.setItem('pet_selected_slot', selectedSlotIndex);
+            } catch (e) { console.error('保存宠物数据失败:', e); }
+        }
+
+        let nests = loadNests() || JSON.parse(JSON.stringify(DEFAULT_NESTS));
+
+        const adoptablePets = [
+            { name: '泰迪', desc: '卷卷毛茸茸，黏人又活泼。', emoji: '', bg: '#FEF3C7', animate: 'anim-bounce', interactive: true },
+            { name: '比熊', desc: '软绵绵的小云朵，笑起来超治愈。', emoji: '', bg: '#F3F4F6', animate: 'anim-wiggle', interactive: false },
+            { name: '哈士奇', desc: '精力满满，陪你一起疯玩。', emoji: '', bg: '#E5E7EB', animate: 'anim-jump', interactive: true },
+            { name: '柯基', desc: '小短腿冲过来的时候，谁都会被可爱到。', emoji: '', bg: '#FED7AA', animate: 'anim-bounce', interactive: false },
+            { name: '边牧', desc: '聪明又专注，像随时准备陪你完成冒险。', emoji: '', bg: '#E5E7EB', animate: 'anim-wiggle', interactive: false },
+            { name: '西高地', desc: '雪白又精神，像一团会跑的小棉花。', emoji: '', bg: '#F3F4F6', animate: 'anim-shake', interactive: false },
+            { name: '萨摩耶', desc: '笑起来暖乎乎的，像把阳光抱进怀里。', emoji: '', bg: '#F3F4F6', animate: 'anim-pulse', interactive: false },
+            { name: '橘猫', desc: '圆乎乎暖洋洋，看着就想抱一抱。', emoji: '', bg: '#FED7AA', animate: 'anim-bounce', interactive: true },
+            { name: '布偶', desc: '温柔安静，像会发光的小公主。', emoji: '', bg: '#F3E8FF', animate: 'anim-wiggle', interactive: true },
+            { name: '白猫', desc: '干净清爽，像奶油一样柔软。', emoji: '', bg: '#F3F4F6', animate: 'anim-shake', interactive: true },
+            { name: '黑猫', desc: '神秘灵动，眼睛亮晶晶的。', emoji: '', bg: '#E5E7EB', animate: 'anim-pulse', interactive: false },
+            { name: '三花猫', desc: '像把奶油和焦糖都揉进了毛里，黏人时特别会撒娇。', emoji: '', bg: '#FDE68A', animate: 'anim-wiggle', interactive: false },
+            { name: '暹罗猫', desc: '奶咖色的小脸配上大眼睛，安静看着你时特别治愈。', emoji: '', bg: '#F3E8FF', animate: 'anim-bounce', interactive: false },
+            { name: '兔子', desc: '软乎乎的小耳朵，安静时也特别治愈。', emoji: '', bg: '#FCE7F3', animate: 'anim-hop', interactive: false },
+            { name: '安哥拉兔', desc: '毛绒绒像团小云朵，抱一眼就会被治愈。', emoji: '', bg: '#F3F4F6', animate: 'anim-hop', interactive: false },
+            { name: '小鸡', desc: '毛茸茸软乎乎，蹦蹦跳跳超可爱。', emoji: '', bg: '#FEF3C7', animate: 'anim-shake', interactive: false },
+            { name: '蜥蜴', desc: '爱洗澡的小蜥蜴，滑溜溜的特别可爱。', emoji: '', bg: '#D1FAE5', animate: 'anim-bounce', interactive: true, image: '/images/lizard.png' },
+            { name: '小马', desc: '喜欢洗澡的小马，鬃毛飘逸又神气。', emoji: '', bg: '#DBEAFE', animate: 'anim-bounce', interactive: true, image: '/images/pony_bath.gif' }
+        ];
+
+        let selectedSlotIndex = parseInt(localStorage.getItem('pet_selected_slot') || '2', 10);
+        let currentAdoptPet = null;
+
+        function renderNests() {
+            const container = document.getElementById('nestList');
+            container.innerHTML = '';
+            nests.forEach((nest, idx) => {
+                const el = document.createElement('div');
+                el.className = 'nest-item';
+                if (nest.status === 'available') el.classList.add('available');
+                else if (nest.status === 'locked') el.classList.add('locked');
+                else el.classList.add('occupied');
+
+                if (nest.pet) {
+                    el.innerHTML = `
+                        <div class="nest-avatar" style="background:${nest.pet.bg}; overflow: hidden;">${nest.pet.image ? '<img src="' + nest.pet.image + '" style="width:100%;height:100%;object-fit:cover;">' : nest.pet.emoji}</div>
+                        <div class="nest-name">${nest.name}</div>
+                    `;
+                    el.onclick = () => { selectedSlotIndex = idx; updateBanner(); renderSlotDetail(); };
+                } else if (nest.status === 'available') {
+                    el.innerHTML = `
+                        <div class="nest-add-icon">+</div>
+                        <div class="nest-name">可领养</div>
+                    `;
+                    el.onclick = () => { selectedSlotIndex = idx; updateBanner(); renderSlotDetail(); };
+                } else {
+                    el.innerHTML = `
+                        <div class="nest-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:middle;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+                        <div class="nest-name">待解锁</div>
+                    `;
+                }
+                container.appendChild(el);
+            });
+        }
+
+        function updateBanner() {
+            const nest = nests[selectedSlotIndex];
+            const banner = document.getElementById('adoptBanner');
+            if (nest && nest.status === 'available') {
+                banner.style.display = 'block';
+                const slotNum = selectedSlotIndex + 1;
+                document.getElementById('bannerSlotNum').textContent = slotNum;
+                document.getElementById('bannerTitleNum').textContent = slotNum;
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        function renderPetGrid() {
+            const container = document.getElementById('petSelectionGrid');
+            container.innerHTML = '';
+            adoptablePets.forEach(pet => {
+                const card = document.createElement('div');
+                card.className = 'pet-option-card';
+                card.innerHTML = `
+                    <div class="pet-option-img-wrap">
+                        <div class="pet-option-img" style="background:${pet.bg}; overflow:hidden;" data-anim="${pet.animate}" onclick="playPetAnimation(this)">
+                            ${pet.image ? '<img src="' + pet.image + '" style="width:100%;height:100%;object-fit:cover;">' : pet.emoji}
+                        </div>
+                    </div>
+                    <div class="pet-option-name-row">
+                        <h4>${pet.name}</h4>
+                        ${pet.interactive ? '<span class="interactive-tag">动画互动</span>' : ''}
+                    </div>
+                    <div class="pet-option-desc">${pet.desc}</div>
+                    <div class="pet-option-footer">
+                        <span class="free-tag">领养${pet.name} 免费</span>
+                        <button class="adopt-btn" onclick="openAdoptModal('${pet.name}')">领养</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function playPetAnimation(el) {
+            const img = el.querySelector('img');
+            if (img && img.src && img.src.endsWith('.gif')) {
+                const currentSrc = img.src;
+                img.src = '';
+                void img.offsetWidth;
+                img.src = currentSrc;
+                el.style.transform = 'scale(1.05)';
+                setTimeout(() => el.style.transform = '', 200);
+                return;
+            }
+            const animClass = el.getAttribute('data-anim');
+            if (!animClass) return;
+            el.classList.remove(animClass);
+            void el.offsetWidth;
+            el.classList.add(animClass);
+            setTimeout(() => el.classList.remove(animClass), 800);
+        }
+
+        function playSlotDetailAnimation() {
+            const el = document.querySelector('#slotDetailCard .slot-detail-avatar');
+            if (el) playPetAnimation(el);
+        }
+
+        function renderSlotDetail() {
+            const container = document.getElementById('slotDetailCard');
+            const nest = nests[selectedSlotIndex];
+            if (!nest) return;
+            if (nest.status === 'occupied' || nest.pet) {
+                const petInfo = adoptablePets.find(p => p.name === nest.name) || {};
+                container.innerHTML = `
+                    <div class="slot-detail-avatar" style="background:${nest.pet.bg};" data-anim="${petInfo.animate || ''}" onclick="playPetAnimation(this)">
+                        ${nest.pet.image ? '<img src="' + nest.pet.image + '" style="width:100%;height:100%;object-fit:cover;" id="slotDetailImg">' : nest.pet.emoji}
+                    </div>
+                    <div class="slot-detail-name">${nest.name}</div>
+                    <div class="slot-detail-type">${petInfo.desc || '你的陪伴小伙伴'}</div>
+                    <div class="slot-detail-actions">
+                        <button class="slot-action-btn primary" onclick="playSlotDetailAnimation()">互动一下</button>
+                        <button class="slot-action-btn secondary" onclick="showToast('${nest.name} 很开心！')">喂食</button>
+                    </div>
+                `;
+                document.getElementById('petSelectionGrid').style.display = 'none';
+            } else if (nest.status === 'available') {
+                container.innerHTML = `
+                    <div class="slot-empty-state">
+                        <div class="slot-empty-icon">+</div>
+                        <div class="slot-empty-title">第 ${selectedSlotIndex + 1} 号宠物窝是空的</div>
+                        <div class="slot-empty-desc">从下方选择一只宠物领养吧</div>
+                    </div>
+                `;
+                document.getElementById('petSelectionGrid').style.display = 'grid';
+            } else {
+                container.innerHTML = `
+                    <div class="slot-locked-state">
+                        <div class="slot-locked-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:40px;height:40px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        </div>
+                        <div class="slot-empty-title">第 ${selectedSlotIndex + 1} 号宠物窝尚未解锁</div>
+                        <div class="slot-empty-desc">领养前置宠物后可解锁新宠物窝</div>
+                    </div>
+                `;
+                document.getElementById('petSelectionGrid').style.display = 'none';
+            }
+        }
+
+        function openAdoptModal(petName) {
+            currentAdoptPet = petName;
+            document.getElementById('modalPetName').textContent = petName;
+            document.getElementById('petNameInput').value = '';
+            document.getElementById('adoptModal').classList.add('active');
+        }
+        function closeAdoptModal() {
+            document.getElementById('adoptModal').classList.remove('active');
+            currentAdoptPet = null;
+        }
+        function confirmAdopt() {
+            const name = document.getElementById('petNameInput').value.trim();
+            if (!name) { showToast('请给宠物取个名字'); return; }
+            if (!confirm(`确定要领养${currentAdoptPet}「${name}」」吗？`)) return;
+            const petInfo = adoptablePets.find(p => p.name === currentAdoptPet);
+            if (petInfo && nests[selectedSlotIndex] && nests[selectedSlotIndex].status === 'available') {
+                nests[selectedSlotIndex] = {
+                    id: selectedSlotIndex + 1,
+                    name: name,
+                    pet: { emoji: petInfo.emoji, bg: petInfo.bg, image: petInfo.image },
+                    status: 'occupied'
+                };
+                const next = nests.findIndex(n => n.status === 'locked');
+                if (next !== -1) {
+                    nests[next].status = 'available';
+                    selectedSlotIndex = next;
+                } else {
+                    const nextAv = nests.findIndex(n => n.status === 'available');
+                    if (nextAv !== -1) selectedSlotIndex = nextAv;
+                }
+                saveNests();
+                renderNests();
+                updateBanner();
+                renderSlotDetail();
+                showToast(`成功领养 ${name}！`);
+            } else {
+                showToast('领养成功！（演示模式）');
+            }
+            closeAdoptModal();
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!API.utils.isLoggedIn()) { window.location.href = '/login'; return; }
+            const user = API.utils.getCurrentUser() || {};
+            document.getElementById('miniName').textContent = user.nickname || user.username || '用户';
+            document.getElementById('miniAvatar').textContent = (user.nickname || user.username || '用户').charAt(0);
+            renderNests();
+            updateBanner();
+            renderPetGrid();
+            renderSlotDetail();
+        });
+    </script>
+</body>
+</html>

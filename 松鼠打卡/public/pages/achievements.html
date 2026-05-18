@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的成就 - 松鼠打卡</title>
+    <script>
+    if (localStorage.getItem('app_cache_version') !== '2') {
+        localStorage.clear();
+        localStorage.setItem('app_cache_version', '2');
+    }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f7fa; min-height: 100vh; }
+        .main-wrapper { margin-left: 220px; min-height: 100vh; }
+
+        .ach-header {
+            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+            padding: 24px 40px;
+            color: white;
+        }
+        .ach-header-top {
+            display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+        }
+        .back-btn {
+            width: 32px; height: 32px; background: rgba(255,255,255,0.2);
+            border: none; border-radius: 50%; color: white; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s;
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.3); }
+        .ach-header h1 { font-size: 22px; font-weight: 600; }
+        .ach-header p { font-size: 14px; opacity: 0.9; }
+
+        .ach-content {
+            padding: 24px 40px 40px;
+            max-width: 1000px;
+        }
+        .ach-summary {
+            display: flex; gap: 16px; margin-bottom: 24px;
+        }
+        .ach-summary-card {
+            flex: 1; background: #fff; border-radius: 16px; padding: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04); text-align: center;
+        }
+        .ach-summary-card .num {
+            font-size: 28px; font-weight: 700; color: #1F2937;
+        }
+        .ach-summary-card .label {
+            font-size: 13px; color: #9CA3AF; margin-top: 4px;
+        }
+
+        .ach-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .ach-item {
+            background: #fff; border-radius: 16px; padding: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            display: flex; align-items: flex-start; gap: 14px;
+            transition: transform .15s, box-shadow .2s;
+            position: relative; overflow: hidden;
+        }
+        .ach-item:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
+        .ach-item.locked { opacity: 0.55; }
+        .ach-item.locked .ach-icon { filter: grayscale(1); }
+
+        .ach-icon {
+            width: 52px; height: 52px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px; flex-shrink: 0;
+        }
+        .ach-info { flex: 1; min-width: 0; }
+        .ach-name { font-size: 15px; font-weight: 600; color: #1F2937; margin-bottom: 4px; }
+        .ach-desc { font-size: 13px; color: #6B7280; line-height: 1.5; margin-bottom: 8px; }
+        .ach-reward {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: #FEF3C7; color: #B45309; font-size: 12px; font-weight: 600;
+            padding: 3px 10px; border-radius: 20px;
+        }
+        .ach-claim-btn {
+            margin-top: 10px; padding: 6px 14px; border-radius: 8px; border: none;
+            background: #F59E0B; color: #fff; font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: background .2s;
+        }
+        .ach-claim-btn:hover { background: #D97706; }
+        .ach-claim-btn:disabled {
+            background: #E5E7EB; color: #9CA3AF; cursor: not-allowed;
+        }
+        .ach-claimed-tag {
+            margin-top: 10px; font-size: 12px; color: #10B981; font-weight: 600;
+        }
+
+        .ach-empty {
+            text-align: center; padding: 60px 20px; color: #9CA3AF;
+        }
+        .ach-empty-icon { font-size: 48px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <div class="ach-header">
+            <div class="ach-header-top">
+                <button class="back-btn" onclick="window.location.href='/'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <h1>我的成就</h1>
+            </div>
+            <p>坚持打卡，解锁更多成就，赢取星星奖励</p>
+        </div>
+
+        <div class="ach-content">
+            <div class="ach-summary" id="achSummary">
+                <div class="ach-summary-card">
+                    <div class="num" id="totalAch">0</div>
+                    <div class="label">总成就数</div>
+                </div>
+                <div class="ach-summary-card">
+                    <div class="num" id="unlockedAch">0</div>
+                    <div class="label">已解锁</div>
+                </div>
+                <div class="ach-summary-card">
+                    <div class="num" id="claimedAch">0</div>
+                    <div class="label">已领取奖励</div>
+                </div>
+            </div>
+
+            <div class="ach-grid" id="achGrid" data-page="achievements">
+                <div class="ach-empty">
+                    <div class="ach-empty-icon">🏆</div>
+                    <div>正在加载成就数据...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        async function loadAchievements() {
+            try {
+                const res = await API.points.getAchievements();
+                const list = res.data || [];
+                renderAchievements(list);
+            } catch (err) {
+                console.error('加载成就失败:', err);
+                document.getElementById('achGrid').innerHTML = `
+                    <div class="ach-empty">
+                        <div class="ach-empty-icon">⚠️</div>
+                        <div>加载失败，请刷新重试</div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderAchievements(list) {
+            const total = list.length;
+            const unlocked = list.filter(a => a.unlocked).length;
+            const claimed = list.filter(a => a.unlocked && a.claimed).length;
+
+            document.getElementById('totalAch').textContent = total;
+            document.getElementById('unlockedAch').textContent = unlocked;
+            document.getElementById('claimedAch').textContent = claimed;
+
+            const grid = document.getElementById('achGrid');
+            if (list.length === 0) {
+                grid.innerHTML = `
+                    <div class="ach-empty">
+                        <div class="ach-empty-icon">🏆</div>
+                        <div>暂无成就数据</div>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = list.map(ach => {
+                const isLocked = !ach.unlocked;
+                const isClaimed = ach.unlocked && ach.claimed;
+                const canClaim = ach.unlocked && !ach.claimed;
+                const iconBg = isLocked ? '#F3F4F6' : (ach.icon_color || '#FEF3C7');
+
+                return `
+                    <div class="ach-item ${isLocked ? 'locked' : ''}">
+                        <div class="ach-icon" style="background:${iconBg};">${ach.icon || '🏆'}</div>
+                        <div class="ach-info">
+                            <div class="ach-name">${ach.name}</div>
+                            <div class="ach-desc">${ach.description || ''}</div>
+                            ${ach.reward_points ? `<div class="ach-reward">⭐ ${ach.reward_points} 星星</div>` : ''}
+                            ${canClaim ? `<button class="ach-claim-btn" onclick="claimReward(${ach.id}, this)">领取奖励</button>` : ''}
+                            ${isClaimed ? '<div class="ach-claimed-tag">✅ 已领取</div>' : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function claimReward(id, btn) {
+            btn.disabled = true;
+            btn.textContent = '领取中...';
+            try {
+                await API.points.claimAchievement(id);
+                showToast('奖励领取成功！', 'success');
+                loadAchievements();
+            } catch (err) {
+                showToast(err.message || '领取失败', 'error');
+                btn.disabled = false;
+                btn.textContent = '领取奖励';
+            }
+        }
+
+        function showToast(msg, type) {
+            const div = document.createElement('div');
+            div.style.cssText = `position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;font-weight:500;color:#fff;background:${type==='success'?'#10B981':'#EF4444'};box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+            div.textContent = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 2500);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!API.utils.isLoggedIn()) {
+                window.location.href = '/login';
+                return;
+            }
+            loadAchievements();
+        });
+    </script>
+</body>
+</html>

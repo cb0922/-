@@ -1,0 +1,113 @@
+import os
+
+FILES = [
+    '松鼠打卡/public/pages/help.html',
+    '松鼠打卡/public/pages/habits.html',
+    '松鼠打卡/public/pages/pet.html',
+    '松鼠打卡/public/pages/study-plans.html',
+]
+
+REPLACEMENTS = [
+    # ===== 超长整体替换（study-plans.html 星期列表）=====
+    (b"e\">\xe5\x91?{[\'\xe4\xb8\x80\',\'\xe4\xba?,\'\xe4\xb8?,\'\xe5\x9b?,\'\xe4\xba?,\'\xe5\x85?,\'\xe6\x97?][i]}</div>",
+     b"e\">\xe5\x91\xa8{[\'\xe4\xb8\x80\',\'\xe4\xba\x8c\',\'\xe4\xb8\x89\',\'\xe5\x9b\x9b\',\'\xe4\xba\x94\',\'\xe5\x85\xad\',\'\xe6\x97\xa5\'][i]}</div>"),
+    (b's="day-name">\xe5\x91?{[\'\xe4\xb8\x80\',\'\xe4\xba?,\'\xe4\xb8?,\'\xe5\x9b?,\'\xe4\xba?,\'\xe5\x85?,\'\xe6\x97?][i]}</div>',
+     b's="day-name">\xe5\x91\xa8{[\'\xe4\xb8\x80\',\'\xe4\xba\x8c\',\'\xe4\xb8\x89\',\'\xe5\x9b\x9b\',\'\xe4\xba\x94\',\'\xe5\x85\xad\',\'\xe6\x97\xa5\'][i]}</div>'),
+    (b"\xe4\xba?,\'\xe4\xb8?,\'\xe5\x9b?,\'\xe4\xba?,\'\xe5\x85?,\'\xe6\x97?][",
+     b"\xe4\xba\x8c,\'\xe4\xb8\x89,\'\xe5\x9b\x9b,\'\xe4\xba\x94,\'\xe5\x85\xad,\'\xe6\x97\xa5]["),
+
+    # ===== habits.html 特定 =====
+    (b'\xe6\xaf\x8f\xe6\x97\xa5\xe4\xb8\x80\xe6\xac?', b'\xe6\xaf\x8f\xe6\x97\xa5\xe4\xb8\x80\xe6\xac\xa1'), # 每日一次
+    (b'\xe4\xbb\x8a\xe6\x97\xa5\xe6\x89\x80\xe5\xad?', b'\xe4\xbb\x8a\xe6\x97\xa5\xe6\x89\x80\xe5\xad\xa6'), # 今日所学
+    (b'\xe6\xa0\x87\xe5\x87?', b'\xe6\xa0\x87\xe5\x87\x86'), # 标准
+
+    # ===== pet.html 特定 =====
+    (b's-badge">\xe6\x98?span', b's-badge">\xe6\x98\x9f<span'), # 星
+    (b'ner-tag">\xe7\xa9?span', b'ner-tag">\xe7\xa9\xba<span'), # 空
+    (b'al-title">\xe7\xbb?span', b'al-title">\xe7\xbb\x99<span'), # 给
+
+    # ===== help.html 特定 =====
+    (b'\xe6\x8c\x89\xe6\x97\xa5/\xe5\x91?\xe6\x9c\x88', b'\xe6\x8c\x89\xe6\x97\xa5/\xe5\x91\xa8\xe6\x9c\x88'), # 按日/周/月
+
+    # ===== 通用长规则 =====
+    (b'\xe4\xb8\x8d\xe5\xb0\x91\xe4\xba?', b'\xe4\xb8\x8d\xe5\xb0\x91\xe4\xba\x8e'), # 不少于
+    (b'\xe8\xa1\x8c\xe4\xb8?', b'\xe8\xa1\x8c\xe4\xb8\xad'), # 行中
+    (b'\xe6\x9a\x82\xe5\x81?', b'\xe6\x9a\x82\xe5\x81\x9c'), # 暂停
+    (b'\xe2\x9c?', b'\xe2\x9c\x85'), # ✅
+    (b'\xe9\x98\x85\xe8\xaf?', b'\xe9\x98\x85\xe8\xaf\xbb'), # 阅读
+    (b'\xe6\xa8\xa1\xe6\x9d?', b'\xe6\xa8\xa1\xe6\x9d\xbf'), # 模板
+    (b'\xe4\xb9\xa0\xe6\x83?', b'\xe4\xb9\xa0\xe6\x83\xaf'), # 习惯
+    (b'\xe4\xbc\x99\xe4\xbc?', b'\xe4\xbc\x99\xe4\xbc\xb4'), # 伙伴
+    (b'\xe7\x89\xa9\xe7\xaa?', b'\xe7\x89\xa9\xe7\xaa\x9d'), # 窝
+    (b'\xe7\x85\xa7\xe9\xa1?', b'\xe7\x85\xa7\xe9\xa1\xbe'), # 照顾
+    (b'\xe5\xae\xa0\xe7\x89?', b'\xe5\xae\xa0\xe7\x89\xa9'), # 宠物
+    (b'\xe4\xbd\xa0\xe3\x80?', b'\xe4\xbd\xa0\xe3\x80\x82'), # 你。
+    (b'\xe8\xae\xa1\xe5\x88?', b'\xe8\xae\xa1\xe5\x88\x92'), # 计划
+    (b'\xe6\x95\xb0\xe5\xad?', b'\xe6\x95\xb0\xe5\xad\xa6'), # 数学
+    (b'\xe5\x90\x97\xef\xbc?', b'\xe5\x90\x97\xef\xbc\x9f'), # 吗？
+    (b"e\">\xe5\x91?{", b"e\">\xe5\x91\xa8{"), # 周
+    (b"| '\xe7\x94?", b"| '\xe7\x94\xa8"), # 用
+    (b'\xe8\xbd\xbd\xe4\xb8?', b'\xe8\xbd\xbd\xe4\xb8\xad'), # 载中
+    (b'\xe7\x94\xa8\xe6\x88?', b'\xe7\x94\xa8\xe6\x88\xb7'), # 用户
+    (b'\xe8\x8d\x90\xef\xbc?', b'\xe8\x8d\x90\xef\xbc\x89'), # 推荐）
+    (b'\xe6\xb7\xbb\xe5\x8a?', b'\xe6\xb7\xbb\xe5\x8a\xa0'), # 添加
+    (b'\xef\xbc\x89\xe3\x80?', b'\xef\xbc\x89\xe3\x80\x81'), # ）、
+    (b'\xe5\x88\x86\xe3\x80?', b'\xe5\x88\x86\xe3\x80\x82'), # 分。
+    (b'\xe7\x9b\x98\xe3\x80?', b'\xe7\x9b\x98\xe3\x80\x82'), # 盘。
+    (b'\xe9\x95\xbf\xe3\x80?', b'\xe9\x95\xbf\xe3\x80\x82'), # 长。
+    (b'\xe5\x8a\xb1\xe3\x80?', b'\xe5\x8a\xb1\xe3\x80\x82'), # 励。
+
+    # ===== 短规则（最后执行）=====
+    (b'\xe4\xb8?', b'\xe4\xb8\xad'), # 中
+    (b'\xe6\x88?', b'\xe6\x88\xb7'), # 户
+    (b'\xe7\x94?', b'\xe7\x94\xa8'), # 用
+    (b'\xe5\x8a?', b'\xe5\x8a\xa0'), # 加
+    (b'\xef\xbc?', b'\xef\xbc\x89'), # ）
+    (b'\xe3\x80?', b'\xe3\x80\x82'), # 。
+]
+
+for fname in FILES:
+    with open(fname, 'rb') as f:
+        data = f.read()
+    
+    for bad, good in REPLACEMENTS:
+        data = data.replace(bad, good)
+    
+    try:
+        text = data.decode('utf-8')
+        print(f'[OK] {fname}')
+        with open(fname, 'wb') as f:
+            f.write(data)
+        print(f'[SAVED] {fname}')
+    except Exception as e:
+        print(f'[FAIL] {fname}: {e}')
+        # 扫描剩余错误
+        i = 0
+        errors = 0
+        while i < len(data) and errors < 5:
+            b = data[i]
+            if b < 0x80:
+                i += 1
+                continue
+            if b & 0xE0 == 0xC0:
+                length = 2
+            elif b & 0xF0 == 0xE0:
+                length = 3
+            elif b & 0xF8 == 0xF0:
+                length = 4
+            else:
+                print(f'  invalid start 0x{b:02x} at {i}: {data[max(0,i-10):i+10]}')
+                errors += 1
+                i += 1
+                continue
+            valid = True
+            for j in range(1, length):
+                if i+j >= len(data) or (data[i+j] & 0xC0) != 0x80:
+                    valid = False
+                    break
+            if not valid:
+                print(f'  broken seq at {i}: {data[max(0,i-10):i+15]}')
+                errors += 1
+                i += 1
+            else:
+                i += length

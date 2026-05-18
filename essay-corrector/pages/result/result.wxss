@@ -1,0 +1,290 @@
+/* 结果页样式 */
+.score-card {
+  text-align: center;
+}
+
+.score-main {
+  margin: 30rpx 0;
+}
+
+.score-circle {
+  width: 240rpx;
+  height: 240rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  position: relative;
+}
+
+.score-inner {
+  width: 200rpx;
+  height: 200rpx;
+  background: #ffffff;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-number {
+  font-size: 72rpx;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.score-label {
+  font-size: 24rpx;
+  color: var(--text-light);
+  margin-top: 8rpx;
+}
+
+.score-level {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-top: 20rpx;
+}
+
+.dimension-scores {
+  margin-top: 40rpx;
+}
+
+.dimension-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.dimension-name {
+  width: 140rpx;
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  text-align: right;
+  margin-right: 20rpx;
+}
+
+.dimension-bar {
+  flex: 1;
+  height: 16rpx;
+  background: #f0f0f0;
+  border-radius: 8rpx;
+  overflow: hidden;
+}
+
+.dimension-fill {
+  height: 100%;
+  border-radius: 8rpx;
+  transition: width 1s ease;
+}
+
+.dimension-score {
+  width: 60rpx;
+  font-size: 26rpx;
+  color: var(--text-primary);
+  text-align: right;
+  margin-left: 16rpx;
+}
+
+.evaluation-text {
+  font-size: 30rpx;
+  line-height: 1.8;
+  color: var(--text-primary);
+  text-align: justify;
+}
+
+.error-count {
+  font-size: 24rpx;
+  color: var(--text-light);
+  font-weight: normal;
+  margin-left: 16rpx;
+}
+
+.error-list {
+  margin-top: 20rpx;
+}
+
+.error-item {
+  display: flex;
+  margin-bottom: 24rpx;
+  padding-bottom: 24rpx;
+  border-bottom: 2rpx solid var(--border-color);
+}
+
+.error-item:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.error-type {
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.error-content {
+  flex: 1;
+}
+
+.error-original {
+  font-size: 28rpx;
+  color: var(--danger-color);
+  margin-bottom: 8rpx;
+}
+
+.error-suggestion {
+  font-size: 28rpx;
+  color: var(--secondary-color);
+  margin-bottom: 8rpx;
+}
+
+.error-explanation {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
+
+.structure-content,
+.content-analysis,
+.language-analysis {
+  font-size: 30rpx;
+  line-height: 1.8;
+}
+
+.structure-evaluation {
+  margin-bottom: 20rpx;
+  text-align: justify;
+}
+
+.structure-points {
+  background: rgba(74, 144, 226, 0.05);
+  border-radius: 12rpx;
+  padding: 20rpx;
+}
+
+.point-item {
+  display: flex;
+  margin-bottom: 12rpx;
+  font-size: 28rpx;
+  color: var(--text-secondary);
+}
+
+.point-item:last-child {
+  margin-bottom: 0;
+}
+
+.point-dot {
+  margin-right: 12rpx;
+  color: var(--primary-color);
+}
+
+.analysis-section {
+  margin-bottom: 24rpx;
+}
+
+.analysis-section:last-child {
+  margin-bottom: 0;
+}
+
+.analysis-label {
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-bottom: 8rpx;
+}
+
+.analysis-text {
+  color: var(--text-secondary);
+  text-align: justify;
+}
+
+.highlights-card {
+  background: linear-gradient(135deg, rgba(92, 184, 92, 0.1) 0%, rgba(92, 184, 92, 0.05) 100%);
+}
+
+.highlight-list {
+  margin-top: 20rpx;
+}
+
+.highlight-item {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 16rpx;
+  font-size: 30rpx;
+  line-height: 1.6;
+}
+
+.highlight-icon {
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.suggestions-card {
+  background: linear-gradient(135deg, rgba(74, 144, 226, 0.1) 0%, rgba(74, 144, 226, 0.05) 100%);
+}
+
+.suggestion-list {
+  margin-top: 20rpx;
+}
+
+.suggestion-item {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 20rpx;
+  font-size: 30rpx;
+  line-height: 1.6;
+}
+
+.suggestion-number {
+  width: 40rpx;
+  height: 40rpx;
+  background: var(--primary-color);
+  color: #ffffff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.example-text {
+  font-size: 30rpx;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  background: #f9f9f9;
+  padding: 24rpx;
+  border-radius: 12rpx;
+  text-align: justify;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 30rpx;
+  margin: 40rpx 0 60rpx;
+}
+
+.action-buttons .btn-primary,
+.action-buttons .btn-secondary {
+  flex: 1;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100rpx 60rpx;
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 30rpx;
+}
+
+.empty-text {
+  font-size: 32rpx;
+  color: var(--text-secondary);
+  margin-bottom: 40rpx;
+}

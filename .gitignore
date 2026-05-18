@@ -1,0 +1,63 @@
+# Logs
+*.log
+logs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+temp_*
+check_*.py
+fix_*.py
+verify_*.py
+*_footer.txt
+*_check.txt
+remaining*.txt
+raw_remaining.txt
+garbled_summary.txt
+emoji_report.txt
+fix_report.txt
+fix_remaining_log.txt
+context_out.txt
+css_ctx.txt
+pseudo_contents*.txt
+navigate_func.txt
+new_db_verify.txt
+seed_data_content.txt
+seed_gb18030.txt
+source_*.bin
+source_*.txt
+styles_content.txt
+temp_css_check.txt
+temp_dashboard_script.js
+temp_index_source.html
+
+# Archives
+*.zip
+
+# Images (temp)
+*.gif
+
+# Nested repositories (managed separately)
+essay-corrector-local/
+essay-corrector-local-backup/
+kim_repo/
+temp_squirrel_repo/
+temp_repos/
+仓库/
+
+# Node modules (if any in root)
+node_modules/
+
+# Environment files
+.env
+
+# Virtual environment
+.venv/
+venv/
