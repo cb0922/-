@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI作文批改工具 - 本地版</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* 新增样式 - 三大板块导航 */
+        .nav-tabs {
+            display: flex;
+            background: white;
+            border-radius: 12px;
+            padding: 6px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .nav-tab:hover {
+            color: #2563eb;
+            background: #f1f5f9;
+        }
+        
+        .nav-tab.active {
+            background: #2563eb;
+            color: white;
+        }
+        
+        .nav-tab .badge {
+            background: #ef4444;
+            color: white;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            min-width: 20px;
+        }
+        
+        .nav-tab.active .badge {
+            background: white;
+            color: #2563eb;
+        }
+        
+        /* 页面板块 */
+        .page-section {
+            display: none;
+        }
+        
+        .page-section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* 批量批改样式 */
+        .batch-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        
+        .batch-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            transition: background 0.2s;
+        }
+        
+        .batch-item:hover {
+            background: #f8fafc;
+        }
+        
+        .batch-item:last-child {
+            border-bottom: none;
+        }
+        
+        .batch-number {
+            width: 28px;
+            height: 28px;
+            background: #2563eb;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            margin-right: 12px;
+        }
+        
+        .batch-info {
+            flex: 1;
+        }
+        
+        .batch-title {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .batch-meta {
+            font-size: 13px;
+            color: #64748b;
+        }
+        
+        .batch-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .batch-empty {
+            text-align: center;
+            padding: 48px 24px;
+            color: #94a3b8;
+        }
+        
+        /* 进度条 */
+        .progress-container {
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 4px;
+            margin: 16px 0;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #3b82f6);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-text {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 8px;
+        }
+        
+        /* 历史记录表格 */
+        .history-table-container {
+            overflow-x: auto;
+            margin-top: 16px;
+        }
+        
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .history-table th,
+        .history-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .history-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #475569;
+            font-size: 13px;
+        }
+        
+        .history-table tr:hover {
+            background: #f8fafc;
+        }
+        
+        .score-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .score-excellent { background: #dcfce7; color: #166534; }
+        .score-good { background: #dbeafe; color: #1e40af; }
+        .score-pass { background: #fef3c7; color: #92400e; }
+        .score-fail { background: #fee2e2; color: #991b1b; }
+        
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+        
+        .stat-label {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        
+        /* 筛选栏 */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        
+        .filter-bar select,
+        .filter-bar input {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        /* 空状态 */
+        .empty-state-large {
+            text-align: center;
+            padding: 64px 24px;
+            color: #94a3b8;
+        }
+        
+        .empty-state-large i {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+        
+        /* 批量拖拽上传区域 */
+        .batch-dropzone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8fafc;
+            margin-bottom: 16px;
+        }
+        
+        .batch-dropzone:hover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+        
+        .batch-dropzone.dragover {
+            border-color: #3b82f6;
+            background: #dbeafe;
+            transform: scale(1.02);
+        }
+        
+        .batch-dropzone .dropzone-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        
+        .batch-dropzone .dropzone-text {
+            font-size: 16px;
+            color: #334155;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .batch-dropzone .dropzone-hint {
+            font-size: 13px;
+            color: #64748b;
+        }
+        
+        /* 相机按钮 */
+        #btn-batch-camera {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+        }
+        
+        #btn-batch-camera:hover {
+            opacity: 0.9;
+        }
+        
+        /* 移动端显示相机按钮 */
+        @media (max-width: 768px), (pointer: coarse) {
+            #btn-batch-camera {
+                display: inline-flex !important;
+            }
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .nav-tab {
+                padding: 12px 16px;
+                font-size: 13px;
+            }
+            
+            .nav-tab span:not(.badge) {
+                display: none;
+            }
+            
+            .batch-dropzone {
+                padding: 24px 16px;
+            }
+            
+            .batch-dropzone .dropzone-icon {
+                font-size: 36px;
+            }
+            
+            .batch-dropzone .dropzone-text {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header class="header">
+            <h1>📝 AI作文批改工具 <small style="font-size: 14px; color: #64748b;">本地版</small></h1>
+            <p class="subtitle">智能识别 · 专业批改 · 一键润色</p>
+        </header>
+
+        <!-- 导航标签 -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-page="single">
+                <i>📝</i> <span>单次批改</span>
+            </button>
+            <button class="nav-tab" data-page="batch">
+                <i>📚</i> <span>批量批改</span> <span class="badge" id="batch-badge">0</span>
+            </button>
+            <button class="nav-tab" data-page="history">
+                <i>📊</i> <span>结果查看</span>
+            </button>
+        </div>
+
+        <!-- ========== 单次批改 ========== -->
+        <section class="page-section active" id="page-single">
+            <main class="main">
+                <!-- 左侧：输入区 -->
+                <section class="input-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>📄 作文输入</h2>
+                            <div class="input-tabs">
+                                <button class="tab-btn active" data-tab="text">文本输入</button>
+                                <button class="tab-btn" data-tab="image">图片识别</button>
+                            </div>
+                        </div>
+                        
+                        <div class="card-body">
+                            <!-- 文本输入 -->
+                            <div class="tab-content active" id="text-tab">
+                                <div class="form-group">
+                                    <label>作文标题（选填）</label>
+                                    <input type="text" id="essay-title" placeholder="请输入作文标题">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>年级</label>
+                                    <select id="essay-grade">
+                                        <option value="小学">小学</option>
+                                        <option value="初中" selected>初中</option>
+                                        <option value="高中">高中</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>作文类型</label>
+                                    <select id="essay-type">
+                                        <option value="记叙文">记叙文</option>
+                                        <option value="议论文">议论文</option>
+                                        <option value="说明文">说明文</option>
+                                        <option value="应用文">应用文</option>
+                                        <option value="散文">散文</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>作文内容</label>
+                                    <textarea id="essay-content" placeholder="请在此输入或粘贴您的作文内容...
+
+建议字数：
+- 小学：300-600字
+- 初中：600-1000字
+- 高中：800-1200字"></textarea>
+                                    <div class="word-count">字数：<span id="word-count">0</span></div>
+                                </div>
+                            </div>
+                            
+                            <!-- 图片输入 -->
+                            <div class="tab-content" id="image-tab">
+                                <div class="upload-area" id="upload-area">
+                                    <div class="upload-icon">📷</div>
+                                    <div class="upload-text">点击或拖拽上传图片</div>
+                                    <div class="upload-hint">支持 JPG、PNG、JPEG 格式</div>
+                                    <input type="file" id="file-input" accept="image/*" hidden>
+                                </div>
+                                <div class="image-preview" id="image-preview" hidden>
+                                    <img id="preview-img" src="" alt="预览">
+                                    <button class="btn-remove" id="remove-image">✕ 移除</button>
+                                </div>
+                                <div class="ocr-status" id="ocr-status"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-footer">
+                            <button class="btn btn-primary" id="btn-correct">
+                                <span class="btn-icon">✨</span>
+                                <span class="btn-text">开始批改</span>
+                            </button>
+                            <button class="btn btn-secondary" id="btn-clear">清空</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 右侧：结果区 -->
+                <section class="result-section">
+                    <div class="card" id="result-card" hidden>
+                        <div class="card-header">
+                            <h2>📊 批改结果</h2>
+                            <button class="btn-export" id="btn-export">💾 导出</button>
+                        </div>
+                        
+                        <div class="card-body">
+                            <!-- 评分概览 -->
+                            <div class="score-overview">
+                                <div class="score-circle">
+                                    <div class="score-number" id="total-score">--</div>
+                                    <div class="score-label">总分</div>
+                                </div>
+                                <div class="score-info">
+                                    <div class="score-level" id="score-level">--</div>
+                                    <div class="score-desc" id="score-desc"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- 分项得分 -->
+                            <div class="dimension-scores" id="dimension-scores"></div>
+                            
+                            <!-- 总体评价 -->
+                            <div class="overall-comment" id="overall-comment"></div>
+                            
+                            <!-- 文章亮点 -->
+                            <div class="section-title">✨ 文章亮点</div>
+                            <ul class="highlight-list" id="highlights"></ul>
+                            
+                            <!-- 改进建议 -->
+                            <div class="section-title">💡 改进建议</div>
+                            <ul class="suggestion-list" id="suggestions"></ul>
+                            
+                            <!-- 润色版本 -->
+                            <div class="polished-section" id="polished-section" hidden>
+                                <div class="section-title">✍️ 润色版本</div>
+                                <div class="polished-content" id="polished-version"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 加载状态 -->
+                    <div class="loading" id="loading" hidden>
+                        <div class="spinner"></div>
+                        <p>正在批改中，请稍候...</p>
+                    </div>
+                    
+                    <!-- 空状态 -->
+                    <div class="empty-state" id="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <p>输入作文后，点击"开始批改"</p>
+                    </div>
+                </section>
+            </main>
+        </section>
+
+        <!-- ========== 批量批改 ========== -->
+        <section class="page-section" id="page-batch">
+            <div class="card">
+                <div class="card-header">
+                    <h2>📚 批量批改</h2>
+                </div>
+                <div class="card-body">
+                    <!-- 批量设置 -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>默认年级</label>
+                            <select id="batch-grade">
+                                <option value="小学">小学</option>
+                                <option value="初中" selected>初中</option>
+                                <option value="高中">高中</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>默认作文类型</label>
+                            <select id="batch-type">
+                                <option value="记叙文" selected>记叙文</option>
+                                <option value="议论文">议论文</option>
+                                <option value="说明文">说明文</option>
+                                <option value="应用文">应用文</option>
+                                <option value="散文">散文</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- 拖拽上传区域 -->
+                    <div class="batch-dropzone" id="batch-dropzone">
+                        <div class="dropzone-content">
+                            <div class="dropzone-icon">📁</div>
+                            <div class="dropzone-text">拖拽图片或文本文件到此处</div>
+                            <div class="dropzone-hint">支持 JPG、PNG、JPEG、TXT 格式，可一次性拖拽多个文件</div>
+                            <input type="file" id="batch-file-input" accept="image/*,.txt" multiple hidden>
+                        </div>
+                    </div>
+                    
+                    <!-- 添加按钮 -->
+                    <div style="display: flex; gap: 12px; margin: 16px 0; flex-wrap: wrap;">
+                        <button class="btn btn-outline" id="btn-batch-add-text">
+                            <span>📝</span> 添加文本
+                        </button>
+                        <button class="btn btn-outline" id="btn-batch-add-image">
+                            <span>🖼️</span> 添加图片
+                        </button>
+                        <button class="btn btn-outline" id="btn-batch-camera" style="display: none;">
+                            <span>📷</span> 拍照上传
+                        </button>
+                        <button class="btn btn-outline" id="btn-batch-clear">
+                            <span>🗑️</span> 清空列表
+                        </button>
+                    </div>
+                    
+                    <!-- 隐藏的相机输入 -->
+                    <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+                    
+                    <!-- 批量列表 -->
+                    <div class="batch-list" id="batch-list">
+                        <div class="batch-empty">
+                            <p>暂无作文，点击上方按钮添加</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 进度条 -->
+                    <div class="progress-container" id="batch-progress" hidden>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="batch-progress-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="progress-text" id="batch-progress-text">0/0</div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div style="color: #64748b; font-size: 14px;">
+                        共 <strong id="batch-total">0</strong> 篇
+                    </div>
+                    <button class="btn btn-primary" id="btn-batch-start" disabled>
+                        <span>▶️</span> 开始批量批改
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== 结果查看 ========== -->
+        <section class="page-section" id="page-history">
+            <!-- 统计卡片 -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-label">总篇数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-avg">0</div>
+                    <div class="stat-label">平均分</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-excellent">0%</div>
+                    <div class="stat-label">优秀率</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-today">0</div>
+                    <div class="stat-label">今日批改</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2>📊 批改记录</h2>
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn btn-outline" id="btn-history-export">
+                            <span>📥</span> 导出全部
+                        </button>
+                        <button class="btn btn-danger" id="btn-history-clear">
+                            <span>🗑️</span> 清空
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- 筛选栏 -->
+                    <div class="filter-bar">
+                        <select id="history-filter-grade">
+                            <option value="">全部年级</option>
+                            <option value="小学">小学</option>
+                            <option value="初中">初中</option>
+                            <option value="高中">高中</option>
+                        </select>
+                        <select id="history-filter-type">
+                            <option value="">全部类型</option>
+                            <option value="记叙文">记叙文</option>
+                            <option value="议论文">议论文</option>
+                            <option value="说明文">说明文</option>
+                            <option value="应用文">应用文</option>
+                            <option value="散文">散文</option>
+                        </select>
+                        <select id="history-filter-score">
+                            <option value="">全部分数</option>
+                            <option value="90-100">优秀 (90-100)</option>
+                            <option value="80-89">良好 (80-89)</option>
+                            <option value="60-79">合格 (60-79)</option>
+                            <option value="0-59">待提高 (0-59)</option>
+                        </select>
+                        <input type="text" id="history-search" placeholder="搜索标题...">
+                        <button class="btn btn-secondary" id="btn-history-filter">筛选</button>
+                    </div>
+                    
+                    <!-- 历史表格 -->
+                    <div class="history-table-container">
+                        <table class="history-table" id="history-table">
+                            <thead>
+                                <tr>
+                                    <th>标题</th>
+                                    <th>年级</th>
+                                    <th>类型</th>
+                                    <th>字数</th>
+                                    <th>得分</th>
+                                    <th>等级</th>
+                                    <th>时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-tbody">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 48px; color: #94a3b8;">
+                                        暂无记录
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 批量添加文本弹窗 -->
+    <div class="modal" id="modal-batch-text" hidden>
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3>添加作文</h3>
+                <button class="modal-close" onclick="closeModal('modal-batch-text')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>作文标题</label>
+                    <input type="text" id="modal-batch-title" placeholder="请输入标题">
+                </div>
+                <div class="form-group">
+                    <label>作文内容</label>
+                    <textarea id="modal-batch-content" rows="10" placeholder="请输入作文内容...
+
+支持一次粘贴多篇，用 --- 分隔"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal-batch-text')">取消</button>
+                <button class="btn btn-primary" id="btn-modal-batch-confirm">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遮罩 -->
+    <div class="overlay" id="overlay" hidden onclick="closeAllModals()"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

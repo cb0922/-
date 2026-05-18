@@ -1,0 +1,14 @@
+# Web框架
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# OCR
+pytesseract>=0.3.10
+pillow>=10.0.0
+requests>=2.31.0
+
+# AI API
+openai>=1.0.0
+
+# 工具
+python-dotenv>=1.0.0

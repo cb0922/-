@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI作文批改系统 V3</title>
+    <link rel="stylesheet" href="style_v3.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏导航 -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-pen-fancy"></i>
+                <span>AI作文批改</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-page="single">
+                    <i class="fas fa-file-alt"></i>
+                    <span>单次批改</span>
+                </a>
+                <a href="#" class="nav-item" data-page="batch">
+                    <i class="fas fa-copy"></i>
+                    <span>批量批改</span>
+                    <span class="badge" id="batch-count">0</span>
+                </a>
+                <a href="#" class="nav-item" data-page="history">
+                    <i class="fas fa-history"></i>
+                    <span>结果查看</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="status-indicator" id="api-status">
+                    <span class="status-dot"></span>
+                    <span class="status-text">检查中...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="top-bar">
+                <h1 id="page-title">单次批改</h1>
+                <div class="top-actions">
+                    <button class="btn btn-outline" id="btn-settings">
+                        <i class="fas fa-cog"></i> 设置
+                    </button>
+                </div>
+            </header>
+
+            <!-- 页面内容 -->
+            <div class="content-area">
+                <!-- ========== 单次批改页面 ========== -->
+                <div class="page active" id="page-single">
+                    <div class="page-layout">
+                        <!-- 左侧输入区 -->
+                        <div class="input-panel">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3><i class="fas fa-edit"></i> 作文输入</h3>
+                                </div>
+                                <div class="card-body">
+                                    <!-- 输入方式切换 -->
+                                    <div class="input-tabs">
+                                        <button class="tab-btn active" data-tab="text">
+                                            <i class="fas fa-keyboard"></i> 文本输入
+                                        </button>
+                                        <button class="tab-btn" data-tab="image">
+                                            <i class="fas fa-image"></i> 图片识别
+                                        </button>
+                                    </div>
+
+                                    <!-- 文本输入 -->
+                                    <div class="tab-content active" id="tab-text">
+                                        <div class="form-group">
+                                            <label>作文标题</label>
+                                            <input type="text" id="single-title" placeholder="请输入作文标题（选填）">
+                                        </div>
+
+                                        <div class="form-row">
+                                            <div class="form-group">
+                                                <label>年级</label>
+                                                <select id="single-grade">
+                                                    <option value="小学">小学</option>
+                                                    <option value="初中" selected>初中</option>
+                                                    <option value="高中">高中</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label>作文类型</label>
+                                                <select id="single-type">
+                                                    <option value="记叙文" selected>记叙文</option>
+                                                    <option value="议论文">议论文</option>
+                                                    <option value="说明文">说明文</option>
+                                                    <option value="应用文">应用文</option>
+                                                    <option value="散文">散文</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label>作文内容</label>
+                                            <textarea id="single-content" rows="15" placeholder="请在此输入或粘贴作文内容...
+
+建议字数：
+- 小学：300-600字
+- 初中：600-1000字  
+- 高中：800-1200字"></textarea>
+                                            <div class="word-count">字数：<span id="single-word-count">0</span></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 图片输入 -->
+                                    <div class="tab-content" id="tab-image">
+                                        <div class="upload-zone" id="single-upload">
+                                            <i class="fas fa-cloud-upload-alt"></i>
+                                            <p>点击或拖拽上传图片</p>
+                                            <span>支持 JPG、PNG、JPEG 格式</span>
+                                            <input type="file" id="single-file" accept="image/*" hidden>
+                                        </div>
+                                        <div class="image-preview" id="single-preview" hidden>
+                                            <img src="" alt="预览">
+                                            <button class="btn-remove" id="single-remove"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <div class="ocr-result" id="single-ocr-result"></div>
+                                    </div>
+                                </div>
+                                <div class="card-footer">
+                                    <button class="btn btn-primary btn-lg" id="btn-single-submit">
+                                        <i class="fas fa-magic"></i> 开始批改
+                                    </button>
+                                    <button class="btn btn-secondary" id="btn-single-clear">
+                                        <i class="fas fa-trash"></i> 清空
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右侧结果区 -->
+                        <div class="result-panel">
+                            <div class="card" id="single-result-card">
+                                <div class="card-header">
+                                    <h3><i class="fas fa-chart-bar"></i> 批改结果</h3>
+                                    <div class="result-actions" hidden>
+                                        <button class="btn btn-sm btn-outline" id="btn-single-export">
+                                            <i class="fas fa-download"></i> 导出
+                                        </button>
+                                        <button class="btn btn-sm btn-outline" id="btn-single-save">
+                                            <i class="fas fa-save"></i> 保存
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div class="empty-state" id="single-empty">
+                                        <i class="fas fa-clipboard-check"></i>
+                                        <p>输入作文后点击"开始批改"</p>
+                                    </div>
+                                    <div class="result-content" id="single-result-content" hidden>
+                                        <!-- 结果将通过JS动态插入 -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== 批量批改页面 ========== -->
+                <div class="page" id="page-batch">
+                    <div class="batch-container">
+                        <!-- 批量设置 -->
+                        <div class="batch-settings card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-cogs"></i> 批量设置</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>默认年级</label>
+                                        <select id="batch-grade">
+                                            <option value="小学">小学</option>
+                                            <option value="初中" selected>初中</option>
+                                            <option value="高中">高中</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>默认作文类型</label>
+                                        <select id="batch-type">
+                                            <option value="记叙文" selected>记叙文</option>
+                                            <option value="议论文">议论文</option>
+                                            <option value="说明文">说明文</option>
+                                            <option value="应用文">应用文</option>
+                                            <option value="散文">散文</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 批量输入 -->
+                        <div class="batch-input card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-list"></i> 作文列表</h3>
+                                <div class="batch-actions">
+                                    <button class="btn btn-outline" id="btn-batch-add-text">
+                                        <i class="fas fa-plus"></i> 添加文本
+                                    </button>
+                                    <button class="btn btn-outline" id="btn-batch-add-image">
+                                        <i class="fas fa-image"></i> 添加图片
+                                    </button>
+                                    <button class="btn btn-outline" id="btn-batch-import">
+                                        <i class="fas fa-file-import"></i> 导入文件
+                                    </button>
+                                    <input type="file" id="batch-import-file" accept=".json,.csv,.txt" hidden multiple>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="batch-list" id="batch-list">
+                                    <div class="batch-empty">
+                                        <i class="fas fa-inbox"></i>
+                                        <p>暂无作文，点击上方按钮添加</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <div class="batch-info">
+                                    共 <span id="batch-total">0</span> 篇作文
+                                    <span class="text-muted">预计耗时 <span id="batch-time">0</span> 分钟</span>
+                                </div>
+                                <button class="btn btn-primary btn-lg" id="btn-batch-submit" disabled>
+                                    <i class="fas fa-play"></i> 开始批量批改
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 批量进度 -->
+                        <div class="batch-progress card" id="batch-progress-card" hidden>
+                            <div class="card-header">
+                                <h3><i class="fas fa-spinner fa-spin"></i> 批改进度</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="batch-progress-fill"></div>
+                                </div>
+                                <div class="progress-info">
+                                    <span id="batch-progress-text">0/0</span>
+                                    <span id="batch-progress-percent">0%</span>
+                                </div>
+                                <div class="progress-details" id="batch-progress-details"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== 结果查看页面 ========== -->
+                <div class="page" id="page-history">
+                    <div class="history-container">
+                        <!-- 筛选栏 -->
+                        <div class="history-filter card">
+                            <div class="card-body">
+                                <div class="filter-row">
+                                    <div class="form-group">
+                                        <label>搜索</label>
+                                        <input type="text" id="history-search" placeholder="搜索标题或内容...">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>年级</label>
+                                        <select id="history-filter-grade">
+                                            <option value="">全部</option>
+                                            <option value="小学">小学</option>
+                                            <option value="初中">初中</option>
+                                            <option value="高中">高中</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>类型</label>
+                                        <select id="history-filter-type">
+                                            <option value="">全部</option>
+                                            <option value="记叙文">记叙文</option>
+                                            <option value="议论文">议论文</option>
+                                            <option value="说明文">说明文</option>
+                                            <option value="应用文">应用文</option>
+                                            <option value="散文">散文</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>分数段</label>
+                                        <select id="history-filter-score">
+                                            <option value="">全部</option>
+                                            <option value="90-100">优秀 (90-100)</option>
+                                            <option value="80-89">良好 (80-89)</option>
+                                            <option value="60-79">合格 (60-79)</option>
+                                            <option value="0-59">待提高 (0-59)</option>
+                                        </select>
+                                    </div>
+                                    <div class="filter-actions">
+                                        <button class="btn btn-primary" id="btn-history-filter">
+                                            <i class="fas fa-filter"></i> 筛选
+                                        </button>
+                                        <button class="btn btn-outline" id="btn-history-export">
+                                            <i class="fas fa-download"></i> 导出全部
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 统计卡片 -->
+                        <div class="history-stats">
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+                                <div class="stat-info">
+                                    <span class="stat-value" id="stat-total">0</span>
+                                    <span class="stat-label">总篇数</span>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="fas fa-star"></i></div>
+                                <div class="stat-info">
+                                    <span class="stat-value" id="stat-avg">0</span>
+                                    <span class="stat-label">平均分</span>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+                                <div class="stat-info">
+                                    <span class="stat-value" id="stat-excellent">0</span>
+                                    <span class="stat-label">优秀率</span>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="fas fa-calendar"></i></div>
+                                <div class="stat-info">
+                                    <span class="stat-value" id="stat-today">0</span>
+                                    <span class="stat-label">今日批改</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 结果列表 -->
+                        <div class="history-list card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-list-alt"></i> 批改记录</h3>
+                                <div class="list-actions">
+                                    <button class="btn btn-sm btn-danger" id="btn-history-clear">
+                                        <i class="fas fa-trash"></i> 清空记录
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="data-table" id="history-table">
+                                        <thead>
+                                            <tr>
+                                                <th width="5%"><input type="checkbox" id="history-select-all"></th>
+                                                <th width="25%">标题</th>
+                                                <th width="10%">年级</th>
+                                                <th width="10%">类型</th>
+                                                <th width="10%">字数</th>
+                                                <th width="10%">总分</th>
+                                                <th width="10%">等级</th>
+                                                <th width="15%">批改时间</th>
+                                                <th width="5%">操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="history-tbody">
+                                            <tr class="empty-row">
+                                                <td colspan="9" class="text-center">
+                                                    <i class="fas fa-inbox"></i>
+                                                    <p>暂无批改记录</p>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 批量添加文本弹窗 -->
+    <div class="modal" id="modal-add-text" hidden>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加作文</h3>
+                <button class="modal-close" data-modal="modal-add-text"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>作文标题</label>
+                    <input type="text" id="modal-text-title" placeholder="请输入标题">
+                </div>
+                <div class="form-group">
+                    <label>作文内容</label>
+                    <textarea id="modal-text-content" rows="10" placeholder="请输入作文内容...
+
+支持一次粘贴多篇作文，用"---"分隔"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal="modal-add-text">取消</button>
+                <button class="btn btn-primary" id="btn-modal-text-confirm">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div class="modal modal-lg" id="modal-detail" hidden>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>批改详情</h3>
+                <button class="modal-close" data-modal="modal-detail"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="modal-detail-body">
+                <!-- 详情内容 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal="modal-detail">关闭</button>
+                <button class="btn btn-primary" id="btn-modal-export">导出报告</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay" hidden></div>
+
+    <script src="app_v3.js"></script>
+</body>
+</html>
